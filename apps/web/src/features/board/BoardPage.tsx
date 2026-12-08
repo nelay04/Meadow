@@ -114,7 +114,7 @@ import type { BoardKind, BoardRole, ShareMode } from '../../lib/api'
 import * as api from '../../lib/api'
 import { useTrashRetentionHours } from '../../lib/appConfig'
 import { describeReport, downloadGlade, hasPendingImport, takeImport } from '../../lib/gladeFile'
-import { hasPendingFocus, takeFocus } from '../../lib/searchFocus'
+import { hasPendingFocus, peekFocus, takeFocus } from '../../lib/searchFocus'
 import { boardWasLocked, forgetBoardLocked, rememberBoardLocked } from '../../lib/boardPass'
 import { clearShareToken, holdForSignIn, shareToken } from '../../lib/shareLink'
 import { boardKind, boardPath } from '../boards/kinds'
@@ -686,6 +686,12 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
    * every reload of a lea would add another blank paragraph to it.
    */
   const [docReady, setDocReady] = useState(false)
+  /*
+   * Whether the server's copy has arrived, not just this browser's. On a first visit the
+   * local copy is ready at once and empty, so anything that looks for a particular
+   * object has to wait for this before concluding it is gone.
+   */
+  const [serverSynced, setServerSynced] = useState(false)
   /*
    * The two things the paint gate is made of. See `boardScreen`.
    *
@@ -1293,7 +1299,9 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
     // opened offline should still open into writing. The local half of this is in the
     // effect above, which only runs once the glade may be shown.
     const onSync = (isSynced: boolean) => {
-      if (isSynced) setDocReady(true)
+      if (!isSynced) return
+      setDocReady(true)
+      setServerSynced(true)
     }
     link.provider.on('sync', onSync)
 
@@ -1318,6 +1326,7 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
     return () => {
       link.provider.off('sync', onSync)
       setDocReady(false)
+      setServerSynced(false)
       setAdmitted(false)
       setUnreachable(false)
       connection.current = null
@@ -1623,6 +1632,9 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
   focusActions.current = { reveal: canvas.reveal, select: canvas.select }
   useEffect(() => {
     if (!docReady || !hasPendingFocus(boardId)) return
+    // A first visit is ready from an empty local copy; the object comes with the server's.
+    const wanted = peekFocus(boardId)
+    if (wanted !== null && !wanted.startsWith('page:') && !session.objects.has(wanted) && !serverSynced) return
     const target = takeFocus(boardId)
     if (target === null) return
 
@@ -1649,7 +1661,7 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
     }
     focusTarget.current = { id: target, page }
     setFocusVersion((version) => version + 1)
-  }, [boardId, docReady, session, pages, turnToPage, spec.column, toast, noun])
+  }, [boardId, docReady, serverSynced, session, pages, turnToPage, spec.column, toast, noun])
 
   useEffect(() => {
     const target = focusTarget.current

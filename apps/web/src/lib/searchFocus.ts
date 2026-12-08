@@ -16,6 +16,11 @@ export function hasPendingFocus(boardId: string): boolean {
   return pending.has(boardId)
 }
 
+/** The object waiting to be opened on, left in place for a later try. */
+export function peekFocus(boardId: string): string | null {
+  return pending.get(boardId) ?? null
+}
+
 export function takeFocus(boardId: string): string | null {
   const objectId = pending.get(boardId) ?? null
   pending.delete(boardId)
