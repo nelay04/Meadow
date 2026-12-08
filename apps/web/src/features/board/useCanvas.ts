@@ -1323,24 +1323,19 @@ function measureChromeInsets(canvas: HTMLElement): ScreenInsets {
     ) {
       continue
     }
-    const gaps = {
-      left: rect.left - box.left,
-      right: box.right - rect.right,
-      top: rect.top - box.top,
-      bottom: box.bottom - rect.bottom,
+    // Charged to the side where it costs the least room, not the edge it sits nearest:
+    // the phone's toolbar spans the width a few pixels in from the left, and read as a
+    // left inset it left fit about one pixel of width, clamping it to the minimum zoom.
+    const reaches = {
+      left: rect.right - box.left,
+      right: box.right - rect.left,
+      top: rect.bottom - box.top,
+      bottom: box.bottom - rect.top,
     }
-    const side = (Object.keys(gaps) as (keyof ScreenInsets)[]).reduce((a, b) =>
-      gaps[b] < gaps[a] ? b : a,
+    const side = (Object.keys(reaches) as (keyof ScreenInsets)[]).reduce((a, b) =>
+      reaches[b] < reaches[a] ? b : a,
     )
-    const reach =
-      side === 'left'
-        ? rect.right - box.left
-        : side === 'right'
-          ? box.right - rect.left
-          : side === 'top'
-            ? rect.bottom - box.top
-            : box.bottom - rect.top
-    insets[side] = Math.max(insets[side], reach)
+    insets[side] = Math.max(insets[side], reaches[side])
   }
   return insets
 }
