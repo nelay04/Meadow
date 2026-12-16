@@ -53,6 +53,24 @@ describe('fragmentToHtml', () => {
     expect(fragmentToHtml(root)).toBe('<ul><li><p>one</p></li><li><p>two</p></li></ul>')
   })
 
+  it('keeps the number an ordered list counts from, as the editor shows it', () => {
+    const list = (start: unknown): Y.XmlFragment => {
+      const root = fragment()
+      const ol = element('orderedList', [
+        element('listItem', [element('paragraph', [new Y.XmlText('four')])]),
+      ])
+      if (start !== undefined) ol.setAttribute('start', start as string)
+      root.insert(0, [ol])
+      return root
+    }
+
+    expect(fragmentToHtml(list(4))).toBe('<ol start="4"><li><p>four</p></li></ol>')
+    expect(fragmentToHtml(list('4'))).toBe('<ol start="4"><li><p>four</p></li></ol>')
+    expect(fragmentToHtml(list(1))).toBe('<ol><li><p>four</p></li></ol>')
+    expect(fragmentToHtml(list(undefined))).toBe('<ol><li><p>four</p></li></ol>')
+    expect(fragmentToHtml(list('4" onclick="x'))).toBe('<ol><li><p>four</p></li></ol>')
+  })
+
   it('escapes text so a peer cannot inject markup through the document', () => {
     const root = fragment()
     root.insert(0, [

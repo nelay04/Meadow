@@ -109,6 +109,18 @@ function elementToHtml(element: Y.XmlElement): string {
   }
 
   if (VOID_TAGS.has(tag)) return `<${tag}>`
+
+  // An ordered list carries the number it counts from. The editor renders it, so the
+  // idle HTML must too: dropping it shows "4." while editing and "1." the moment the
+  // editor closes. Same rule as the heading level: a peer's value, so only a positive
+  // integer gets through, and the default of 1 is left implicit.
+  if (name === 'orderedList') {
+    const start = Number(element.getAttribute('start') ?? 1)
+    if (Number.isInteger(start) && start > 1) {
+      return `<ol start="${start}">${nodesToHtml(element.toArray())}</ol>`
+    }
+  }
+
   return `<${tag}>${nodesToHtml(element.toArray())}</${tag}>`
 }
 
