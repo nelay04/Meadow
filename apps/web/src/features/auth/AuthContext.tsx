@@ -171,6 +171,27 @@ function takeCallbackMarkers(): {
  */
 const SIGNED_OUT_TOAST_MS = 12000
 
+/**
+ * A note in this browser that it holds a session, read by the landing page.
+ *
+ * The landing page at / is static HTML with no bundle and no API call, and the refresh
+ * cookie is httpOnly, so it has no other way to tell a signed-in visitor from a new one.
+ * It sends the first kind straight to /app (see the script at the top of index.html).
+ * The note is a hint, not a credential: a stale one costs one redirect to a login form,
+ * which then clears it. Only a definite answer from the server writes or clears it, so
+ * an API that is briefly unreachable does not forget a session that is still fine.
+ */
+const SIGNED_IN_KEY = 'meadow.signedIn'
+
+function noteSignedIn(signedIn: boolean): void {
+  try {
+    if (signedIn) localStorage.setItem(SIGNED_IN_KEY, '1')
+    else localStorage.removeItem(SIGNED_IN_KEY)
+  } catch {
+    // Storage blocked or full. The landing page then shows itself, which is harmless.
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const toast = useToast()
   const [user, setUser] = useState<User | null>(null)
@@ -194,6 +215,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     userRef.current = user
+    // Every way into a session goes through `setUser` with a user, so this is the one
+    // place that needs to write the note. Clearing it is done where the server has said
+    // no, not here, because `user` is also null while the answer is still unknown.
+    if (user !== null) noteSignedIn(true)
   }, [user])
 
   useEffect(() => {
@@ -217,6 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (markers.registered) setJustRegistered(true)
       } else if (check.state === 'none') {
         setUser(null)
+        noteSignedIn(false)
       }
       // `unknown` - the API unreachable - leaves `user` as it is. On this first pass
       // that is null and the login form is all there is to show, but the same call is
@@ -242,6 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       api.clearAccessToken()
       setSessions(null)
       setUser(null)
+      noteSignedIn(false)
       if (message !== null) toast.error(message, { life: SIGNED_OUT_TOAST_MS })
     },
     [toast],
@@ -418,6 +445,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.logout()
     setSessions(null)
     setUser(null)
+    noteSignedIn(false)
     setJustRegistered(false)
   }, [])
 

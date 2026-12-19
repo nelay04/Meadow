@@ -36,9 +36,29 @@
       `replace` rather than `assign` so Back goes where the visitor came from rather
       than into a redirect loop.
     -->
+    <!--
+      A signed-in visitor goes to the app as well. Somebody who already has an account
+      and types the bare address wants their glades, not the pitch. The app keeps
+      `meadow.signedIn` in localStorage while this browser holds a session (see
+      AuthContext.tsx); the refresh cookie is httpOnly and this page cannot read it.
+
+      Except when they followed a link here from another page of this site: the Home
+      link in the header of /features/ and the rest is a person asking for this page,
+      and without this exception a signed-in visitor could never see it again. A
+      crawler has no localStorage, so the indexed page is unaffected.
+    -->
     <script>
       if (location.hash.startsWith('#/')) {
         location.replace('/app' + location.search + location.hash)
+      } else {
+        try {
+          var fromHere = document.referrer !== '' && new URL(document.referrer).origin === location.origin
+          if (!fromHere && localStorage.getItem('meadow.signedIn') === '1') {
+            location.replace('/app' + location.search)
+          }
+        } catch (e) {
+          // Storage blocked: show the landing page.
+        }
       }
     </script>
 

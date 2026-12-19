@@ -11,6 +11,23 @@ away getting there.
 
 ---
 
+## [1.31.0] - [20-Dec-2026]
+
+### Changed
+- **A signed-in visitor who opens the site's root goes straight to the app.** Typing the
+  bare address used to show the landing page to everyone, so somebody with an account
+  had to find the way into `/app` every time. The landing page is static HTML and the
+  refresh cookie is httpOnly, so the app now keeps a `meadow.signedIn` note in
+  localStorage while this browser holds a session, written when a session is confirmed
+  and cleared on logout, on termination, and when the server says there is no session.
+  The script at the top of `index.html` reads it and replaces the location with `/app`.
+  It does not redirect a visitor who followed a link to `/` from another page of this
+  site, so the Home link on `/features/` and the rest still shows the landing page.
+  Crawlers have no localStorage and see the page as before.
+
+### Reversed
+- Nothing.
+
 ## [1.30.4] - [19-Dec-2026]
 
 ### Security
