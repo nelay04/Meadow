@@ -13,7 +13,7 @@
 # need BuildKit, and this has to build on whatever docker the VPS happens to have as
 # well as in CI. Layer ordering does the caching instead.
 
-FROM python:3.13.18-slim-bookworm AS build
+FROM python:3.15.2-slim-bookworm AS build
 
 # Pinned to the version that resolved uv.lock. The lock carries a revision number and
 # an older uv refuses to read a newer one, which surfaces as a build failure that
@@ -45,7 +45,7 @@ COPY alembic.ini ./
 RUN uv sync --locked --no-dev
 
 
-FROM python:3.13.18-slim-bookworm AS runtime
+FROM python:3.15.2-slim-bookworm AS runtime
 
 # Unbuffered, or nothing the process logs reaches `docker logs` until it exits.
 ENV PYTHONUNBUFFERED=1 \

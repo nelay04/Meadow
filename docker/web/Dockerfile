@@ -47,7 +47,7 @@ COPY apps/web apps/web
 RUN pnpm --filter web build
 
 
-FROM nginx:1.30.9-alpine AS runtime
+FROM nginx:1.31.0-alpine AS runtime
 
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 # The image entrypoint runs envsubst over templates/ into conf.d/ at container start.
