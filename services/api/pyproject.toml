@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "meadow-api"
-version = "1.30.3"
+version = "1.30.4"
 description = "Meadow API: REST plus the CRDT websocket."
 requires-python = ">=3.13"
 dependencies = [
@@ -18,7 +18,7 @@ dependencies = [
     "redis>=5.2",
     "pydantic-settings>=2.6",
     "pydantic[email]>=2.9",
-    "pyjwt>=2.10",
+    "pyjwt>=2.15.1",
     "argon2-cffi>=23.1",
     "arq>=0.26",
     # The GitHub OAuth token exchange and profile fetch. A runtime dependency since

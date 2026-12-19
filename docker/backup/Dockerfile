@@ -8,10 +8,10 @@
 #
 # It is also the better base regardless of that. pg_dump refuses to dump from a server
 # newer than itself, so the dumper's version has to track the server's; deriving from
-# `postgres:16` makes that a single tag both services share instead of two versions
+# `postgres:16.16` makes that a single tag both services share instead of two versions
 # that drift until a major upgrade fails at 3am.
 
-FROM postgres:16-alpine
+FROM postgres:16.16-alpine
 
 # age seals each dump to a public key, rclone puts it in the bucket. Both are single
 # static binaries from the distribution's own repositories, which is why the offsite

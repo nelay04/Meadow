@@ -9,16 +9,42 @@
  *   pnpm --filter web exec vitest run interchange.schema -u
  */
 
-import { GLADE_VERSION, gladeFile } from '@meadow/schema'
+import { GLADE_VERSION, gladeFile, gladeJson, gladeMetaValue, gladeRichNode } from '@meadow/schema'
 import { describe, expect, it } from 'vitest'
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { z } from 'zod'
+
+// The recursive types become named definitions, so the schema reads as the format does.
+const names = z.registry<{ id: string }>()
+names.add(gladeRichNode, { id: 'GladeRichNode' })
+names.add(gladeJson, { id: 'GladeJson' })
+names.add(gladeMetaValue, { id: 'GladeMetaValue' })
 
 function generate(): string {
-  const schema = zodToJsonSchema(gladeFile, {
-    name: 'GladeFile',
-    // Recursive rich text and meta need references; `seen` would inline them forever.
-    $refStrategy: 'root',
+  // Draft 7, and the input side of the schema: a field with a default may be left out
+  // of a file, so it is not listed as required.
+  const {
+    $schema: _draft,
+    definitions,
+    ...root
+  } = z.toJSONSchema(gladeFile, {
+    target: 'draft-7',
+    io: 'input',
+    metadata: names,
+    // Recursive rich text and meta need references; inlining them would never end.
+    cycles: 'ref',
+    // An import drops keys it does not know, and the input side of a zod schema says so
+    // by leaving objects open. The published schema has always closed them: a writer
+    // outside Meadow should hear about a misspelt field rather than lose it silently.
+    override: ({ jsonSchema }) => {
+      if (jsonSchema.type === 'object' && jsonSchema.properties) {
+        jsonSchema.additionalProperties ??= false
+      }
+    },
   })
+  const schema = {
+    $ref: '#/definitions/GladeFile',
+    definitions: { GladeFile: root, ...(definitions as Record<string, unknown>) },
+  }
   const document = {
     title: `Meadow glade, format version ${GLADE_VERSION}`,
     description:

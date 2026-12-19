@@ -62,7 +62,9 @@ docker compose -f docker-compose.local.yml exec web pnpm --filter web test
 ## Or on the host
 
 For a debugger on the API, or the two-terminal flow. Start the data services by name so
-nothing holds `API_PORT` and `WEB_PORT`, and install Node 22+, pnpm, Python 3.13 and uv.
+nothing holds `API_PORT` and `WEB_PORT`, and install Node 26.15.1 or later, pnpm, Python
+3.13 and uv. Node 25 stopped bundling corepack, so pnpm comes from
+`npm install -g corepack && corepack enable`, which then runs the version in `packageManager`.
 
 ```bash
 docker compose -f docker-compose.local.yml up -d postgres redis pgadmin   # or: pnpm local:data

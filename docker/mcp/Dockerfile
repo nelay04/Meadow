@@ -10,9 +10,11 @@
 #
 # Debian for the build stage for the web image's reason (the lockfile was resolved on
 # glibc). The runtime is the same base so nothing native differs between the two.
-FROM node:22-bookworm-slim AS build
+FROM node:26.15.1-bookworm-slim AS build
 
-RUN corepack enable
+# Node 25 stopped bundling corepack, so it comes from npm at a pinned version. It then
+# fetches exactly the pnpm that `packageManager` in package.json names.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 WORKDIR /build
 
@@ -33,7 +35,7 @@ COPY apps/web/public/fonts apps/web/public/fonts
 RUN pnpm --filter @meadow/mcp lint && pnpm --filter @meadow/mcp build
 
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:26.15.1-bookworm-slim AS runtime
 
 WORKDIR /app
 COPY --from=build /build/packages/mcp/dist/meadow-mcp.js /app/meadow-mcp.js

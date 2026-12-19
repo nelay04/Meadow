@@ -2,7 +2,7 @@
   "name": "@meadow/document-core",
   "private": true,
   "license": "SEE LICENSE IN ../../LICENSE.md",
-  "version": "1.30.3",
+  "version": "1.30.4",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "@meadow/schema": "workspace:*",
-    "yjs": "^13.6.20"
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
-    "typescript": "^5.7.2",
-    "vitest": "^4.1.10"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   }
 }

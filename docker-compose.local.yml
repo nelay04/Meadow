@@ -33,7 +33,7 @@ name: meadow
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-meadow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meadow}
@@ -54,7 +54,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     command: ["redis-server", "--appendonly", "yes"]
     # The host port is for what runs outside this network: pytest, m0-gate and the e2e
     # scripts on the host, and an API run there rather than in here. The api and worker

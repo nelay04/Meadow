@@ -1347,7 +1347,7 @@ export function createServer({
           'Create a new glade from a .meadow.json file, keeping every id. Needs a read-and-edit token not limited to particular glades.',
         inputSchema: {
           file: z
-            .union([z.string(), z.record(z.unknown())])
+            .union([z.string(), z.record(z.string(), z.unknown())])
             .describe('The file, as JSON text or an object.'),
           title: z.string().min(1).max(200).optional(),
         },

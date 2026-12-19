@@ -24,184 +24,23 @@
           "type": "object",
           "properties": {
             "title": {
-              "type": "string",
-              "default": ""
+              "default": "",
+              "type": "string"
             },
             "kind": {
-              "type": "string",
-              "default": "glade"
+              "default": "glade",
+              "type": "string"
             }
           },
           "additionalProperties": false
         },
         "meta": {
           "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
           "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "$y": {
-                    "type": "string",
-                    "const": "map"
-                  },
-                  "value": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "$ref": "#/definitions/GladeFile/properties/meta/additionalProperties"
-                    }
-                  }
-                },
-                "required": [
-                  "$y",
-                  "value"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$y": {
-                    "type": "string",
-                    "const": "array"
-                  },
-                  "value": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/GladeFile/properties/meta/additionalProperties"
-                    }
-                  }
-                },
-                "required": [
-                  "$y",
-                  "value"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$y": {
-                    "type": "string",
-                    "const": "text"
-                  },
-                  "value": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "insert": {
-                          "type": "string"
-                        },
-                        "attributes": {
-                          "type": "object",
-                          "additionalProperties": {}
-                        }
-                      },
-                      "required": [
-                        "insert"
-                      ],
-                      "additionalProperties": false
-                    }
-                  }
-                },
-                "required": [
-                  "$y",
-                  "value"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$y": {
-                    "type": "string",
-                    "const": "xml"
-                  },
-                  "value": {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "text": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/definitions/GladeFile/properties/meta/additionalProperties/anyOf/2/properties/value/items"
-                              }
-                            }
-                          },
-                          "required": [
-                            "text"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "attributes": {
-                              "type": "object",
-                              "additionalProperties": {
-                                "type": "string"
-                              }
-                            },
-                            "children": {
-                              "type": "array",
-                              "items": {
-                                "$ref": "#/definitions/GladeFile/properties/meta/additionalProperties/anyOf/3/properties/value/items"
-                              }
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "children"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
-                    }
-                  }
-                },
-                "required": [
-                  "$y",
-                  "value"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "anyOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/definitions/GladeFile/properties/meta/additionalProperties/anyOf/4"
-                    }
-                  },
-                  {
-                    "type": "object",
-                    "additionalProperties": {
-                      "$ref": "#/definitions/GladeFile/properties/meta/additionalProperties/anyOf/4"
-                    }
-                  }
-                ]
-              }
-            ]
+            "$ref": "#/definitions/GladeMetaValue"
           }
         },
         "order": {
@@ -255,41 +94,44 @@
                 "type": "number"
               },
               "rotation": {
-                "type": "number",
-                "default": 0
+                "default": 0,
+                "type": "number"
               },
               "opacity": {
+                "default": 1,
                 "type": "number",
                 "minimum": 0,
-                "maximum": 1,
-                "default": 1
+                "maximum": 1
               },
               "locked": {
-                "type": "boolean",
-                "default": false
+                "default": false,
+                "type": "boolean"
               },
               "parentId": {
+                "default": null,
                 "type": [
                   "string",
                   "null"
-                ],
-                "default": null
+                ]
               },
               "createdBy": {
-                "type": "string",
-                "default": ""
+                "default": "",
+                "type": "string"
               },
               "props": {
+                "default": {},
                 "type": "object",
-                "additionalProperties": {},
-                "default": {}
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
               },
               "text": {
                 "anyOf": [
                   {
                     "type": "array",
                     "items": {
-                      "$ref": "#/definitions/GladeFile/properties/meta/additionalProperties/anyOf/3/properties/value/items"
+                      "$ref": "#/definitions/GladeRichNode"
                     }
                   },
                   {
@@ -331,13 +173,17 @@
                 ]
               },
               "targetId": {
+                "default": null,
                 "type": [
                   "string",
                   "null"
-                ],
-                "default": null
+                ]
               },
               "anchor": {
+                "default": {
+                  "nx": 0.5,
+                  "ny": 0.5
+                },
                 "type": "object",
                 "properties": {
                   "nx": {
@@ -351,15 +197,11 @@
                   "nx",
                   "ny"
                 ],
-                "additionalProperties": false,
-                "default": {
-                  "nx": 0.5,
-                  "ny": 0.5
-                }
+                "additionalProperties": false
               },
               "gap": {
-                "type": "number",
-                "default": 4
+                "default": 4,
+                "type": "number"
               }
             },
             "required": [
@@ -372,6 +214,9 @@
         },
         "assets": {
           "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
           "additionalProperties": {}
         }
       },
@@ -388,7 +233,207 @@
         "assets"
       ],
       "additionalProperties": false
+    },
+    "GladeMetaValue": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "$y": {
+              "type": "string",
+              "const": "map"
+            },
+            "value": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/GladeMetaValue"
+              }
+            }
+          },
+          "required": [
+            "$y",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$y": {
+              "type": "string",
+              "const": "array"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/GladeMetaValue"
+              }
+            }
+          },
+          "required": [
+            "$y",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$y": {
+              "type": "string",
+              "const": "text"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "insert": {
+                    "type": "string"
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "insert"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "$y",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "$y": {
+              "type": "string",
+              "const": "xml"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/GladeRichNode"
+              }
+            }
+          },
+          "required": [
+            "$y",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "$ref": "#/definitions/GladeJson"
+        }
+      ]
+    },
+    "GladeRichNode": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "insert": {
+                    "type": "string"
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "insert"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "attributes": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "children": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/GladeRichNode"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "children"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "GladeJson": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GladeJson"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/GladeJson"
+          }
+        }
+      ]
     }
-  },
-  "$schema": "http://json-schema.org/draft-07/schema#"
+  }
 }

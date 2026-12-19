@@ -1,7 +1,7 @@
 {
   "name": "web",
   "private": true,
-  "version": "1.30.3",
+  "version": "1.30.4",
   "license": "SEE LICENSE IN ../../LICENSE.md",
   "type": "module",
   "scripts": {
@@ -14,27 +14,27 @@
   "dependencies": {
     "@meadow/document-core": "workspace:*",
     "@meadow/schema": "workspace:*",
-    "@tiptap/core": "^3.29.2",
-    "@tiptap/extension-collaboration": "^3.29.2",
-    "@tiptap/pm": "^3.29.2",
-    "@tiptap/starter-kit": "^3.29.2",
-    "pixi.js": "^8.19.0",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-collaboration": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "pixi.js": "^8.23.0",
     "rbush": "^4.0.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "y-indexeddb": "^9.0.12",
     "y-protocols": "^1.0.7",
     "y-websocket": "^2.1.0",
-    "yjs": "^13.6.20"
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@types/rbush": "^4.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^4.3.4",
-    "typescript": "^5.7.2",
-    "vite": "^6.0.5",
-    "vitest": "^4.1.10",
-    "zod-to-json-schema": "^3.25.2"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12",
+    "zod": "^4.6.7"
   }
 }

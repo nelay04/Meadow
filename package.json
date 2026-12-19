@@ -1,10 +1,13 @@
 {
   "name": "meadow",
   "private": true,
-  "version": "1.30.3",
+  "version": "1.30.4",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
-  "packageManager": "pnpm@11.18.0",
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "node": ">=26.15.1"
+  },
   "scripts": {
     "prepare": "[ -f scripts/install-hooks.mjs ] && node scripts/install-hooks.mjs || true",
     "hooks:install": "node scripts/install-hooks.mjs",
@@ -35,9 +38,9 @@
     "check:stack": "node scripts/stack-check.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.62.1",
-    "ws": "^8.21.1",
+    "playwright": "^1.66.1",
+    "ws": "^8.23.3",
     "y-websocket": "^2.1.0",
-    "yjs": "^13.6.31"
+    "yjs": "^13.6.33"
   }
 }

@@ -62,7 +62,7 @@ export const GLADE_MAX_BYTES = 64 * 1024 * 1024
 
 export const gladeRichRun = z.object({
   insert: z.string(),
-  attributes: z.record(z.unknown()).optional(),
+  attributes: z.record(z.string(), z.unknown()).optional(),
 })
 
 export type GladeRichRun = z.infer<typeof gladeRichRun>
@@ -76,7 +76,7 @@ export const gladeRichNode: z.ZodType<GladeRichNode> = z.lazy(() =>
     z.object({ text: z.array(gladeRichRun) }),
     z.object({
       name: z.string().min(1),
-      attributes: z.record(z.string()).optional(),
+      attributes: z.record(z.string(), z.string()).optional(),
       children: z.array(gladeRichNode),
     }),
   ]),
@@ -97,7 +97,7 @@ export type GladeJson =
   | GladeJson[]
   | { [key: string]: GladeJson }
 
-const gladeJson: z.ZodType<GladeJson> = z.lazy(() =>
+export const gladeJson: z.ZodType<GladeJson> = z.lazy(() =>
   z.union([
     z.null(),
     z.boolean(),
@@ -107,7 +107,7 @@ const gladeJson: z.ZodType<GladeJson> = z.lazy(() =>
     // An object carrying the tag key is a shared type that failed its own validation.
     // Accepting it as a plain object would import a Y.Map as a dictionary nobody can
     // merge, so it is refused and the key is dropped instead.
-    z.record(gladeJson).refine((value) => !('$y' in value), 'malformed shared type'),
+    z.record(z.string(), gladeJson).refine((value) => !('$y' in value), 'malformed shared type'),
   ]),
 )
 
@@ -120,7 +120,7 @@ export type GladeMetaValue =
 
 export const gladeMetaValue: z.ZodType<GladeMetaValue> = z.lazy(() =>
   z.union([
-    z.object({ $y: z.literal('map'), value: z.record(gladeMetaValue) }),
+    z.object({ $y: z.literal('map'), value: z.record(z.string(), gladeMetaValue) }),
     z.object({ $y: z.literal('array'), value: z.array(gladeMetaValue) }),
     z.object({ $y: z.literal('text'), value: z.array(gladeRichRun) }),
     z.object({ $y: z.literal('xml'), value: z.array(gladeRichNode) }),
@@ -159,13 +159,13 @@ export const gladeFile = z.object({
   exportedAt: z.string(),
   app: z.string(),
   board: gladeBoard,
-  meta: z.record(gladeMetaValue),
+  meta: z.record(z.string(), gladeMetaValue),
   order: z.array(z.string()),
   objects: z.array(objectData.extend({ text: z.array(gladeRichNode).nullable() })),
   bindings: z.array(bindingData),
   // Reserved for images, which are in the type list and not yet built. An asset will be
   // keyed by id and carry its media type, a digest, and either its bytes or a URL.
-  assets: z.record(z.unknown()),
+  assets: z.record(z.string(), z.unknown()),
 })
 
 export type GladeFile = {

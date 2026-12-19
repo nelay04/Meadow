@@ -296,7 +296,7 @@ export const objectData = z.object({
   locked: z.boolean().default(false),
   parentId: z.string().nullable().default(null),
   createdBy: z.string().default(''),
-  props: z.record(z.unknown()).default({}),
+  props: z.record(z.string(), z.unknown()).default({}),
 })
 
 export type ObjectData = z.infer<typeof objectData>

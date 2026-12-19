@@ -18,9 +18,11 @@
 # install time and the lockfile was resolved on glibc, so a musl image either picks a
 # different esbuild binary than the lock pinned or fails --frozen-lockfile outright.
 # The build stage is discarded anyway; only the nginx layer ships.
-FROM node:22-bookworm-slim AS deps
+FROM node:26.15.1-bookworm-slim AS deps
 
-RUN corepack enable
+# Node 25 stopped bundling corepack, so it comes from npm at a pinned version. It then
+# fetches exactly the pnpm that `packageManager` in package.json names.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 WORKDIR /build
 
@@ -45,7 +47,7 @@ COPY apps/web apps/web
 RUN pnpm --filter web build
 
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.30.9-alpine AS runtime
 
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 # The image entrypoint runs envsubst over templates/ into conf.d/ at container start.

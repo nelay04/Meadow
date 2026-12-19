@@ -296,7 +296,7 @@ fi
 if [ "$WEB" -eq 1 ] && ! command -v pnpm >/dev/null 2>&1; then
     item "${BADGE_FAIL} ${RED}pnpm not on PATH${NC}"
     bar
-    end "Run ${BOLD}corepack enable${NC} before committing"
+    end "Run ${BOLD}npm install -g corepack && corepack enable${NC} before committing"
     exit 1
 fi
 
