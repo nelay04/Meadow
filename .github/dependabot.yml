@@ -4,9 +4,12 @@
 # group can be read and tested as one change. ci.yml is manual only, so a pull request
 # from here runs nothing on its own: run ci against its branch before merging it.
 #
-# Base images take patch and minor updates only. A major is a decision, not a chore:
-# postgres refuses a data directory from another major and needs a dump and restore,
-# node's odd majors are never LTS, and nginx, python and redis majors change behaviour.
+# Nothing here proposes a major version. A major is a decision, not a chore: a new
+# TypeScript, Vite or Vitest major changes the build, postgres refuses a data directory
+# from another major and needs a dump and restore, and node's odd majors are never LTS.
+# Packages still on 0.x (esbuild) treat a minor as a major, so they are held to patches.
+# Python's minor is a new language version and nginx's odd minor is the mainline branch,
+# so both stay where they are until moved by hand.
 
 version: 2
 
@@ -20,6 +23,11 @@ updates:
       time: "06:00"
       timezone: Asia/Kolkata
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: esbuild
+        update-types: ["version-update:semver-minor"]
     groups:
       npm-security:
         applies-to: security-updates
@@ -40,6 +48,9 @@ updates:
       time: "06:00"
       timezone: Asia/Kolkata
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       python-security:
         applies-to: security-updates
@@ -66,6 +77,10 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: python
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: nginx
+        update-types: ["version-update:semver-minor"]
     groups:
       base-images:
         patterns: ["*"]
