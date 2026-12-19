@@ -57,6 +57,14 @@ away getting there.
   type, a minimal file and nine broken ones against the old and new schema: every
   verdict is the same.
 
+- **Weekly automated dependency update pull requests** (`.github/dependabot.yml`) for the
+  pnpm workspace, the API's `uv.lock`, the Dockerfiles, both compose files and the CI
+  actions, every Monday morning IST. Security fixes and minor or patch updates arrive
+  grouped, one pull request per ecosystem. Base images never get a major from it:
+  postgres cannot open another major's data directory without a dump and restore, so
+  that stays a decision someone makes. CI is still manual, so each pull request is run
+  by hand before it merges.
+
 ### Reversed
 - The floating `node:22`, `nginx:1.27`, `postgres:16` and `redis:7` tags. They looked
   like they kept the stack current; in practice each server ran whatever it had pulled
