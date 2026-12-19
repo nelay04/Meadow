@@ -147,8 +147,8 @@ importers:
         specifier: ^8.18.2
         version: 8.18.2
       esbuild:
-        specifier: ^0.25.12
-        version: 0.25.12
+        specifier: ^0.28.2
+        version: 0.28.2
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
