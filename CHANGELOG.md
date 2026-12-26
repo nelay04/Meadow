@@ -11,6 +11,20 @@ away getting there.
 
 ---
 
+## [1.31.1] - [26-Dec-2026]
+
+### Changed
+- **FastAPI 0.168.5, from 0.168.3, for its faster routing.** No application code changed.
+  Measured on this API with 16 connections against one worker: `/healthz` went from
+  about 3,400 to 8,100 requests a second, `/api/v1/config` from 4,700 to 7,100, and a
+  404 from 2,700 to 6,900. The first request after a start spends about 1 ms in the
+  framework instead of 9 ms. Endpoints that read the database (the board list, a board,
+  its members, search, ws-token) showed no reliable change, because routing was never
+  more than a fraction of a millisecond of the 5 to 55 ms they take.
+
+### Reversed
+- Nothing.
+
 ## [1.31.0] - [20-Dec-2026]
 
 ### Changed
