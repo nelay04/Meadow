@@ -127,6 +127,13 @@ server {
     listen 80;
     server_name your-domain.com;
 
+    # Share, invitation, activation and reset links are credentials, and so is the
+    # websocket's address. nginx logs whole addresses by default, in both of its logs. The
+    # container's nginx keeps the access log for this site with those parts removed, so
+    # this one does not need to keep a second copy with them left in.
+    access_log off;
+    error_log /var/log/nginx/error.log crit;
+
     client_max_body_size 8m;
 
     # Server-sent events. Never finishes, so it needs buffering off and a timeout that
@@ -176,6 +183,8 @@ server {
 ln -s /etc/nginx/sites-available/meadow /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
 certbot --nginx -d your-domain.com
+# certbot moves the redirect into a server block of its own. Add the same two log lines
+# there, then reload again.
 ufw allow 'Nginx Full' && ufw delete allow 8014/tcp
 ```
 

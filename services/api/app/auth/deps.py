@@ -1,6 +1,7 @@
 """FastAPI dependencies for authentication and board authorisation."""
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -46,6 +47,14 @@ class Principal:
         if self.api_token is None:
             return FULL_GRANT
         return await api_tokens.grant_for(session, self.api_token, board_id)
+
+    async def grants_for(
+        self, session: AsyncSession, board_ids: Collection[uuid.UUID]
+    ) -> dict[uuid.UUID, TokenGrant]:
+        """`grant_for` for many glades at once. A glade it would answer None for is absent."""
+        if self.api_token is None:
+            return dict.fromkeys(board_ids, FULL_GRANT)
+        return await api_tokens.grants_for(session, self.api_token, board_ids)
 
 
 async def _session_user(request: Request, raw: str, session: AsyncSession) -> User:

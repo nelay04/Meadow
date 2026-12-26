@@ -26,6 +26,7 @@ role has to be answered wherever the role is, or there is a route that forgets i
 """
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -95,6 +96,24 @@ def can_manage(role: BoardRole) -> bool:
     return role is BoardRole.owner
 
 
+def _effective(
+    workspace_role: WorkspaceRole | None, board_role: BoardRole | None
+) -> BoardRole | None:
+    """The higher of what the two membership rows grant, or None when neither exists.
+
+    The one copy of the rule. `resolve_role` and `resolve_roles` differ in how many boards
+    they ask about and in nothing else.
+    """
+    candidates = [
+        _WORKSPACE_TO_BOARD[workspace_role] if workspace_role is not None else None,
+        board_role,
+    ]
+    granted: list[BoardRole] = [role for role in candidates if role is not None]
+    if not granted:
+        return None
+    return max(granted, key=_RANK.__getitem__)
+
+
 async def resolve_role(
     session: AsyncSession,
     *,
@@ -148,14 +167,54 @@ async def resolve_role(
         return None
 
     workspace_role, board_role = row
-    candidates = [
-        _WORKSPACE_TO_BOARD[workspace_role] if workspace_role is not None else None,
-        board_role,
-    ]
-    granted: list[BoardRole] = [role for role in candidates if role is not None]
-    if not granted:
-        return None
-    return max(granted, key=_RANK.__getitem__)
+    return _effective(workspace_role, board_role)
+
+
+async def resolve_roles(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    board_ids: Collection[uuid.UUID],
+    include_deleted: bool = False,
+) -> dict[uuid.UUID, BoardRole]:
+    """`resolve_role` for many boards in one query. For listings, not for opening a board.
+
+    A board the user cannot reach is absent, for every reason `resolve_role` answers None:
+    no membership, no such board, or in the trash. Absent rather than None so that a caller
+    iterating the result never meets a board it was refused; use `.get` and treat a miss as
+    no access.
+
+    `include_deleted` means what it means there, and is False by default for the same
+    reason. `tests/test_bulk_roles.py` holds the two functions to the same answers.
+    """
+    from app.models import Board, BoardMember, WorkspaceMember
+
+    if not board_ids:
+        return {}
+
+    rows = await session.execute(
+        select(Board.id, WorkspaceMember.role, BoardMember.role)
+        .select_from(Board)
+        .outerjoin(
+            WorkspaceMember,
+            and_(
+                WorkspaceMember.workspace_id == Board.workspace_id,
+                WorkspaceMember.user_id == user_id,
+            ),
+        )
+        .outerjoin(
+            BoardMember,
+            and_(BoardMember.board_id == Board.id, BoardMember.user_id == user_id),
+        )
+        .where(Board.id.in_(board_ids))
+        .where(*([] if include_deleted else [Board.deleted_at.is_(None)]))
+    )
+    roles: dict[uuid.UUID, BoardRole] = {}
+    for board_id, workspace_role, board_role in rows:
+        role = _effective(workspace_role, board_role)
+        if role is not None:
+            roles[board_id] = role
+    return roles
 
 
 @dataclass(frozen=True)

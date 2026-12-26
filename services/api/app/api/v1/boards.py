@@ -82,6 +82,7 @@ from app.services.permissions import (
     rank,
     resolve_access,
     resolve_role,
+    resolve_roles,
 )
 from app.services.ratelimit import check as rate_limit_check
 from app.services.sharing import SHAREABLE_ROLES, ShareMode
@@ -199,14 +200,18 @@ async def list_boards(
         .scalars()
         .all()
     )
+    # Asked once for every board rather than once per card. A board missing from either
+    # answer is one this caller may not see.
+    ids = [board.id for board in boards]
+    grants = await principal.grants_for(session, ids)
+    roles = await resolve_roles(session, user_id=user.id, board_ids=ids)
     out = []
     for board in boards:
-        grant = await principal.grant_for(session, board.id)
-        if grant is None:
+        grant = grants.get(board.id)
+        role = roles.get(board.id)
+        if grant is None or role is None:
             continue
-        role = await resolve_role(session, user_id=user.id, board_id=board.id)
-        if role is not None:
-            out.append(_out(board, role, grant, pinned=board.id in pins))
+        out.append(_out(board, role, grant, pinned=board.id in pins))
     return out
 
 
@@ -223,7 +228,7 @@ async def list_trash(
     Owners only, and that is not the same filter the board list uses. Restore and
     permanent delete are both owner actions, so a trash entry an editor could see would
     be a row with nothing on it they could do - and, worse, a list of what somebody else
-    threw away. The reachability rule is unchanged underneath: `resolve_role` is still
+    threw away. The reachability rule is unchanged underneath: `resolve_roles` is still
     what says whether this person has a role here at all.
     """
     query = (
@@ -247,11 +252,16 @@ async def list_trash(
     if workspace_id is not None:
         query = query.where(Board.workspace_id == workspace_id)
 
+    boards = list((await session.execute(query)).scalars())
+    roles = await resolve_roles(
+        session,
+        user_id=user.id,
+        board_ids=[board.id for board in boards],
+        include_deleted=True,
+    )
     out = []
-    for board in (await session.execute(query)).scalars():
-        role = await resolve_role(
-            session, user_id=user.id, board_id=board.id, include_deleted=True
-        )
+    for board in boards:
+        role = roles.get(board.id)
         if role is not BoardRole.owner or board.deleted_at is None:
             continue
         out.append(
@@ -381,15 +391,15 @@ async def search_boards(
     )
 
     hits: dict[uuid.UUID, BoardSearchHit] = {}
-    refused: set[uuid.UUID] = set()
-    for row in (await session.execute(query)).all():
-        if row.board_id in refused:
+    rows = (await session.execute(query)).all()
+    roles = await resolve_roles(
+        session, user_id=user.id, board_ids={row.board_id for row in rows}
+    )
+    for row in rows:
+        if row.board_id not in roles:
             continue
         hit = hits.get(row.board_id)
         if hit is None:
-            if await resolve_role(session, user_id=user.id, board_id=row.board_id) is None:
-                refused.add(row.board_id)
-                continue
             hit = hits[row.board_id] = BoardSearchHit(
                 id=row.board_id, snippet="", match_count=row.matches, matches=[]
             )

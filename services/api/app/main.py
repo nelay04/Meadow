@@ -12,6 +12,7 @@ from pycrdt.websocket import YRoom
 from redis.asyncio import Redis
 from sqlalchemy import text as sa_text
 
+from app import request_log
 from app.api.v1 import router as api_router
 from app.api.v1.connect import well_known as connect_well_known
 from app.config import settings
@@ -30,6 +31,8 @@ from app.services import api_tokens, board_password
 from app.services.permissions import FULL_GRANT, Access, resolve_access
 
 logger = getLogger(__name__)
+
+request_log.install()
 
 # Re-exported from `app.realtime.rooms`, which is where they moved once the evictor
 # needed them too. Kept in this namespace because that is where they have always been

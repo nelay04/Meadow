@@ -39,7 +39,7 @@ them has a workaround:
 | `explicit any` | Type it. If the shape is genuinely unknown, `unknown` plus a narrowing check is the honest version. |
 | `default export` | Named export. Route components are the only exception, and the rule already allows them. |
 | `emoji` | Remove it. Words, or one of the icons in `src/ui/icons.tsx`. |
-| `second resolve_role` | Delete the second one and call `app/services/permissions.py::resolve_role`. Two answers to "may this person write here" is a security bug, not a duplication. |
+| `another resolve_role` | Delete the extra one and call `app/services/permissions.py::resolve_role`, or `resolve_roles` for a listing. Two answers to "may this person write here" is a security bug, not a duplication. |
 | `secret file` / `private key` | `git restore --staged` it, and check whether the value needs rotating. |
 | `conflict marker` | Finish the merge. |
 

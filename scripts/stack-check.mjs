@@ -16,7 +16,13 @@
  * log in until somebody opens its link, so point it at one that is already activated:
  *
  *   STACK_CHECK_EMAIL=you@example.com STACK_CHECK_PASSWORD=... node scripts/stack-check.mjs
+ *
+ * One phase reads the stack's own logs, through `docker compose --env-file .env.prod logs`.
+ * STACK_CHECK_LOGS replaces that command for a stack started some other way.
  */
+
+import { execSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 
 import WebSocket from 'ws'
 import * as Y from 'yjs'
@@ -252,6 +258,60 @@ async function phaseWebsocket(workspaceId) {
   b.provider.destroy()
 }
 
+/** What the web and API containers have logged, or null when this machine cannot ask. */
+function stackLogs() {
+  const command =
+    process.env.STACK_CHECK_LOGS ??
+    (existsSync('.env.prod')
+      ? 'docker compose --env-file .env.prod logs --no-log-prefix --since 2m web api'
+      : null)
+  if (command === null) return null
+  // Grouped, so every command in it has its error stream read too: that is where nginx's
+  // error log goes, and it leaked tokens for longer than anybody noticed.
+  return execSync(`{ ${command}; } 2>&1`, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+}
+
+async function phaseLogsHoldNoSecrets() {
+  console.log('\n== phase: links that are credentials stay out of the logs')
+
+  // A value no real token can equal, sent every way a real one travels. None of these
+  // succeed, and that does not matter: a refused request is logged like any other.
+  const canary = `canary-${Date.now().toString(36)}-0123456789`
+  const paths = [
+    `/api/v1/share/${canary}`,
+    `/api/v1/share/${canary}?x=${canary}`,
+    `/api/v1/invites/${canary}`,
+    `/api/v1/connect/requests/${canary}`,
+    `/api/v1/auth/activate?token=${canary}`,
+    `/api/v1/auth/password/reset?token=${canary}`,
+    `/app?k=${canary}`,
+  ]
+  for (const path of paths) await fetch(`${BASE}${path}`, { redirect: 'manual' })
+  await fetch(`${BASE}/healthz-referrer`, { headers: { referer: `${BASE}/app?k=${canary}` } })
+  await new Promise((resolve) => {
+    const socket = new WebSocket(`${WS}/00000000-0000-4000-8000-000000000000?token=${canary}`)
+    socket.on('close', resolve)
+    socket.on('error', resolve)
+  })
+
+  let logs = null
+  const arrived = await waitFor(() => {
+    logs = stackLogs()
+    // The websocket goes last, and both servers write it. nginx logs it on close.
+    return logs === null || (logs.match(/\/ws\/board\/00000000-[0-9a-f-]+\?/g) ?? []).length >= 2
+  }, 15000)
+  if (logs === null) {
+    console.log('SKIP  no .env.prod here and STACK_CHECK_LOGS is not set, so the logs were not read')
+    return
+  }
+  log(arrived, 'the requests reached both logs')
+  // Counted, so that a log with nothing in it cannot pass for a log with no secrets.
+  const redacted = (logs.match(/\/api\/v1\/share\/\[redacted\]/g) ?? []).length
+  log(redacted >= 4, 'nginx and the API both log a share link redacted', `${redacted} lines`)
+  const leaks = logs.split('\n').filter((line) => line.includes(canary))
+  log(leaks.length === 0, 'no secret from an address is in either log', leaks[0])
+}
+
 async function phaseForgedForwardedFor() {
   console.log('\n== phase: a client cannot choose its own rate-limit identity')
 
@@ -299,6 +359,7 @@ async function main() {
   await phaseStatic()
   const workspaceId = await phaseApi()
   await phaseWebsocket(workspaceId)
+  await phaseLogsHoldNoSecrets()
   // Last: it deliberately exhausts the login limit for this source address, which
   // clears on its own after a minute.
   await phaseForgedForwardedFor()

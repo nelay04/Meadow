@@ -11,6 +11,35 @@ away getting there.
 
 ---
 
+## [1.31.2] - [26-Dec-2026]
+
+### Security
+- **Links that are credentials no longer reach the logs.** Share, invitation, activation
+  and password reset links carry their secret in the address, and so does the websocket's
+  token. The addresses were written whole in the web container's access log, in its error
+  log (once per websocket handshake, as a warning about a duplicate header) and in the API
+  server's own log, so anyone who could read a log could use a link that was still valid.
+  Secret path segments are now logged as `[redacted]` and query strings are dropped, in
+  both servers. nginx cannot redact its error log, so for requests it now writes only
+  `crit` and above; an API that is down still shows in the access log as a 502 or 504.
+  `pnpm check:stack` sends a marked secret down each of these paths and reads the logs back.
+- **On an existing deployment there are two things to do by hand.** The nginx that
+  terminates TLS on the host keeps logs of its own: add the two lines now in
+  `docs/DEPLOY.md`. And logs written before this release still hold old links.
+
+### Changed
+- **The glade list, the trash and search ask for roles once, not once per glade.** 40
+  glades took 43 queries and about 49 ms, and now take 4 and about 9 ms; 200 took 239 ms
+  and now take 15. `resolve_roles` in `permissions.py` answers for many boards using the
+  same rule as `resolve_role`, and tests hold the two to the same answers. Who can see what
+  has not changed, nothing is cached, and opening a glade still resolves its role by itself.
+- **The commit hook's permission rule names two functions instead of one.** It allows
+  `resolve_role` and `resolve_roles`, once each and only in `permissions.py`. A third, or a
+  copy of either anywhere else, still fails the commit.
+
+### Reversed
+- Nothing.
+
 ## [1.31.1] - [26-Dec-2026]
 
 ### Changed

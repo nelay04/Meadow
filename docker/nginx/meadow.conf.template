@@ -30,6 +30,14 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # The error log quotes the whole address of the request it is about, and nginx offers no
+    # way to change that. Addresses here can be credentials (see log_format in nginx.conf),
+    # and it wrote one on every websocket handshake, as a warning about a duplicate header.
+    # So per-request messages below `crit` are not written. A dead or slow API still shows
+    # in the access log, as a 502 or a 504. nginx's own startup and process messages are
+    # logged at the level nginx.conf sets.
+    error_log /var/log/nginx/error.log crit;
+
     # Any redirect nginx generates itself is relative. It builds an absolute one from
     # $scheme, and TLS is terminated in front of this container, so an absolute redirect
     # sends an https visitor to an http URL - which the browser then blocks or downgrades.

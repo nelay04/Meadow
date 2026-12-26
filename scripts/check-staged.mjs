@@ -213,23 +213,36 @@ function repoWideFailures(paths) {
 
   const touchesApi = paths.some((path) => path.startsWith('services/api/'))
   if (touchesApi) {
-    // CLAUDE.md: permission resolution lives in exactly one function. A second one is
+    // CLAUDE.md: permission resolution lives in exactly one module. A copy elsewhere is
     // not a style problem. It is two answers to "may this person write here", and the
     // websocket handshake is the security boundary that depends on there being one.
+    //
+    // Two functions are allowed there, once each: `resolve_role` for one board and
+    // `resolve_roles` for listings. They share one rule, and tests/test_bulk_roles.py
+    // holds them to the same answers. Any other name, file or repeat still fails.
+    const home = 'services/api/app/services/permissions.py'
+    const allowed = new Set(['resolve_role', 'resolve_roles'])
     const definitions = git(['grep', '-n', '-e', 'def resolve_role', '--', 'services/api/app'])
       .split('\n')
       .filter((line) => line !== '')
 
-    if (definitions.length > 1) {
+    const seen = new Set()
+    const extra = []
+    for (const entry of definitions) {
+      const [file, line] = entry.split(':')
+      const name = /def (resolve_role\w*)/.exec(entry)?.[1] ?? 'resolve_role'
+      if (file !== home || !allowed.has(name) || seen.has(name)) {
+        extra.push({ file, line: Number(line), text: `def ${name}` })
+      }
+      seen.add(name)
+    }
+    if (extra.length > 0) {
       out.push({
         rule: {
-          name: 'second resolve_role',
-          why: 'CLAUDE.md: permission resolution lives in exactly one function.',
+          name: 'another resolve_role',
+          why: 'CLAUDE.md: permission resolution lives in exactly one module.',
         },
-        findings: definitions.map((entry) => {
-          const [file, line] = entry.split(':')
-          return { file, line: Number(line), text: 'def resolve_role' }
-        }),
+        findings: extra,
       })
     }
   }

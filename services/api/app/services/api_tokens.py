@@ -28,6 +28,7 @@ itself, or lock its owner out.
 import hashlib
 import secrets
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -175,6 +176,20 @@ async def grant_for(
     if row is None:
         return None
     return TokenGrant(edit=row.can_edit, delete=row.can_delete)
+
+
+async def grants_for(
+    session: AsyncSession, token: ApiToken, board_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, TokenGrant]:
+    """`grant_for` for many glades in one query. A glade the token may not see is absent.
+
+    Not `grants_of`, whose empty answer means "names none" for either kind of token. Here a
+    classic token gets every glade asked about and a fine-grained one naming none gets none.
+    """
+    if is_classic(token):
+        return dict.fromkeys(board_ids, FULL_GRANT)
+    named = await grants_of(session, token)
+    return {board_id: named[board_id] for board_id in board_ids if board_id in named}
 
 
 async def grants_of(session: AsyncSession, token: ApiToken) -> dict[uuid.UUID, TokenGrant]:
