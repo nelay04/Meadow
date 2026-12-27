@@ -11,6 +11,33 @@ away getting there.
 
 ---
 
+## [1.31.3] - [27-Dec-2026]
+
+### Changed
+- **The login page and the glade list load about a third of the script they did.** The
+  first download went from 492 KB to 175 KB compressed. The glade view, with the renderer
+  and the text editor, is now a file of its own: fetched in the background once somebody is
+  signed in, and straight away when the address is a glade's.
+
+### Fixed
+- **A tab left open across a deploy can open a glade again.** The renderer already loaded
+  parts of itself on demand, and a deploy removes the old files, so such a tab opened a
+  glade with nothing in it until somebody thought to reload. It now reloads itself, once,
+  and lands on the same glade. If the files still cannot be had it says so and offers to
+  try again, rather than reloading for ever.
+- **Meadow works offline again as an installed app.** The service worker's list of files to
+  keep named six that the build never writes, and one missing file cancels the whole
+  install without a word. No browser had installed it since the static pages were split
+  into several on 12-Sep-2026.
+
+### Tests
+- `pnpm e2e:loading` builds the app twice and swaps one build for the other under an open
+  tab. It also covers a file that never arrives, opening a glade with no network, and how
+  much the first screen downloads. It runs in CI.
+
+### Reversed
+- Nothing.
+
 ## [1.31.2] - [26-Dec-2026]
 
 ### Security

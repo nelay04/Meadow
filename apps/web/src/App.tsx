@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import BoardPage from './features/board/BoardPage'
+import { BoardRoute, preloadBoardPage } from './features/board/BoardRoute'
 import JoinPage from './features/board/JoinPage'
 import { ConfirmProvider } from './ui/ConfirmDialog'
 import { PromptProvider } from './ui/PromptDialog'
@@ -67,6 +67,10 @@ function routeFromHash(): Route {
   return { name: 'boards' }
 }
 
+// Opened on a glade's own address: start on its code now rather than after the session is
+// restored, so the two are fetched side by side.
+if (routeFromHash().name === 'board') preloadBoardPage()
+
 function Shell() {
   const { user, loading, justRegistered, clearJustRegistered } = useAuth()
   const [route, setRoute] = useState<Route>(routeFromHash)
@@ -74,6 +78,18 @@ function Shell() {
 
   useEffect(() => {
     if (user !== null) setSigningIn(false)
+  }, [user])
+
+  // Signed in, so a glade is probably next. Once the browser has nothing better to do, so
+  // that it does not compete with the list for the network.
+  useEffect(() => {
+    if (user === null) return
+    if (typeof requestIdleCallback !== 'function') {
+      const timer = setTimeout(preloadBoardPage, 500)
+      return () => clearTimeout(timer)
+    }
+    const idle = requestIdleCallback(preloadBoardPage, { timeout: 2000 })
+    return () => cancelIdleCallback(idle)
   }, [user])
 
   useEffect(() => {
@@ -147,7 +163,7 @@ function Shell() {
     )
   } else if (route.name === 'board') {
     page = (
-      <BoardPage
+      <BoardRoute
         boardId={route.boardId}
         kindHint={route.kind}
         onBack={() => {

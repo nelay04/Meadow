@@ -199,26 +199,33 @@ function serviceWorker(): Plugin {
   return {
     name: 'meadow-service-worker',
     apply: 'build',
-    generateBundle(_options, bundle) {
-      const source = readFileSync(template, 'utf8')
-      const precache = [
-        ...Object.keys(bundle)
-          .filter((name) => name.startsWith('assets/'))
-          .sort()
-          .map((name) => `/${name}`),
-        ...unfingerprinted,
-      ]
-      const digest = createHash('sha256').update(source).update(precache.join('\n'))
-      for (const name of unfingerprinted) digest.update(readFileSync(join(publicDir, name)))
-      const version = digest.digest('hex').slice(0, 12)
+    generateBundle: {
+      // Last, and it has to be. Vite drops the empty script of each static page in this
+      // same hook, and a list taken before that names files that are never written. One
+      // missing file fails the whole install, silently: from the day the static pages were
+      // split until 1.31.3 no browser ever installed this worker.
+      order: 'post',
+      handler(_options, bundle) {
+        const source = readFileSync(template, 'utf8')
+        const precache = [
+          ...Object.keys(bundle)
+            .filter((name) => name.startsWith('assets/'))
+            .sort()
+            .map((name) => `/${name}`),
+          ...unfingerprinted,
+        ]
+        const digest = createHash('sha256').update(source).update(precache.join('\n'))
+        for (const name of unfingerprinted) digest.update(readFileSync(join(publicDir, name)))
+        const version = digest.digest('hex').slice(0, 12)
 
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sw.js',
-        source: source
-          .replace('__MEADOW_SW_VERSION__', version)
-          .replace('/* __MEADOW_SW_PRECACHE__ */ []', JSON.stringify(precache)),
-      })
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sw.js',
+          source: source
+            .replace('__MEADOW_SW_VERSION__', version)
+            .replace('/* __MEADOW_SW_PRECACHE__ */ []', JSON.stringify(precache)),
+        })
+      },
     },
   }
 }

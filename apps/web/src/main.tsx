@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import App from './App'
+import { watchForStaleBuild } from './lib/staleBuild'
 import './styles.css'
 import { initFont } from './ui/font'
 import { initTheme } from './ui/theme'
@@ -12,6 +13,8 @@ import { initTheme } from './ui/theme'
 initTheme()
 // Same reason for the chrome's face: a frame of Comic Neue before Poppins is a jump.
 initFont()
+
+watchForStaleBuild()
 
 const container = document.getElementById('root')
 if (container === null) throw new Error('missing #root')
