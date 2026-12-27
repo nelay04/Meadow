@@ -62,10 +62,10 @@
       }
     </script>
 
-    <title>Meadow | Infinite Canvas Whiteboard for Real-Time Collaboration</title>
+    <title>Meadow | Free Online Whiteboard with Infinite Canvas and Real-Time Collaboration</title>
     <meta
       name="description"
-      content="Meadow is an infinite canvas whiteboard for writing, diagrams and drawing on one surface, edited live together. Works offline and types in 13 Indian languages."
+      content="Meadow is a free online whiteboard with an infinite canvas where writing, diagrams and drawing share one surface, edited live together. Works offline, installs as an app, and types in 13 Indian languages."
     />
     <link rel="canonical" href="https://meadow.invalid/" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -77,10 +77,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Meadow" />
     <meta property="og:url" content="https://meadow.invalid/" />
-    <meta property="og:title" content="Meadow | Infinite Canvas Whiteboard for Real-Time Collaboration" />
+    <meta property="og:title" content="Meadow | Free Online Whiteboard with Infinite Canvas" />
     <meta
       property="og:description"
-      content="One endless surface for writing, drawing and thinking, shared live. Works offline and installs as an app."
+      content="Free online whiteboard with an infinite canvas for writing, drawing and thinking, shared live. Works offline and installs as an app."
     />
     <meta property="og:image" content="https://meadow.invalid/brand/og-cover.png" />
     <meta property="og:image:width" content="1535" />
@@ -92,10 +92,10 @@
     <meta property="og:locale" content="en_US" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Meadow | Infinite Canvas Whiteboard for Real-Time Collaboration" />
+    <meta name="twitter:title" content="Meadow | Free Online Whiteboard with Infinite Canvas" />
     <meta
       name="twitter:description"
-      content="One endless surface for writing, drawing and thinking, shared live. Works offline and installs as an app."
+      content="Free online whiteboard with an infinite canvas for writing, drawing and thinking, shared live. Works offline and installs as an app."
     />
     <meta name="twitter:image" content="https://meadow.invalid/brand/og-cover.png" />
 
@@ -119,35 +119,60 @@
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "Collaborative Whiteboard",
             "operatingSystem": "Web browser",
-            "description": "An infinite canvas whiteboard where writing, diagramming and drawing share one endless surface, edited live by several people at once.",
+            "description": "A free online whiteboard with an infinite canvas where writing, diagramming and drawing share one endless surface, edited live by several people at once.",
+            "keywords": "whiteboard, online whiteboard, free whiteboard, infinite canvas, collaborative whiteboard, digital whiteboard, real-time whiteboard, drawing board, brainstorming tool, diagram tool, meadow",
             "image": "https://meadow.invalid/brand/og-cover.png",
             "screenshot": "https://meadow.invalid/brand/og-cover.png",
             "offers": {
               "@type": "Offer",
               "price": "0",
-              "priceCurrency": "USD"
+              "priceCurrency": "USD",
+              "availability": "https://schema.org/InStock"
             },
+            "downloadUrl": "https://meadow.invalid/app",
+            "installUrl": "https://meadow.invalid/app",
+            "availableOnDevice": ["Desktop", "Mobile", "Tablet"],
+            "license": "https://polyformproject.org/licenses/internal-use/1.0.0",
+            "isAccessibleForFree": true,
             "featureList": [
               "Infinite canvas",
               "Real-time multiplayer editing with live cursors",
               "Offline-first CRDT sync with character-level merging",
-              "Phonetic input for thirteen Indian languages",
+              "Built-in phonetic typing for thirteen Indian languages",
               "Ruled, paged diaries on the same canvas",
-              "Pressure-sensitive ink that tidies into shapes",
-              "Shapes and connectors that bind to objects",
-              "Rich text editing on the canvas",
-              "Board passwords, share links and access requests",
-              "Live session management",
+              "Five pressure-sensitive nibs with shape tidy",
+              "Eight shapes on single keys and connectors that bind to objects",
+              "Rich text editing on the canvas with sticky notes",
+              "Export to high-quality PNG and SVG images",
+              "Export and import boards as .meadow.json files",
+              "MCP server for AI assistant integration with OAuth and fine-grained tokens",
+              "Board passwords, share links, invitations and access requests",
+              "Live session management with bylined cursors",
               "Thirty-day trash for deleted boards",
-              "Installable app that opens offline",
-              "Light and dark themes"
+              "Installable progressive web app that works offline",
+              "Light and dark themes",
+              "Source-available code on GitHub"
             ]
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://meadow.invalid/#page",
+            "url": "https://meadow.invalid/",
+            "name": "Meadow | Free Online Whiteboard with Infinite Canvas and Real-Time Collaboration",
+            "description": "A free online whiteboard with an infinite canvas where writing, diagramming and drawing share one endless surface, edited live by several people at once.",
+            "isPartOf": { "@id": "https://meadow.invalid/#website" },
+            "about": { "@id": "https://meadow.invalid/#app" },
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "https://meadow.invalid/brand/og-cover.png"
+            }
           },
           {
             "@type": "WebSite",
             "@id": "https://meadow.invalid/#website",
             "url": "https://meadow.invalid/",
             "name": "Meadow",
+            "description": "Free online whiteboard with an infinite canvas for writing, drawing and real-time collaboration.",
             "publisher": { "@id": "https://meadow.invalid/#org" }
           },
           {
@@ -155,7 +180,10 @@
             "@id": "https://meadow.invalid/#org",
             "name": "Meadow",
             "url": "https://meadow.invalid/",
-            "logo": "https://meadow.invalid/brand/icon-512.png"
+            "logo": "https://meadow.invalid/brand/icon-512.png",
+            "sameAs": [
+              "https://github.com/nelay04/Meadow"
+            ]
           }
         ]
       }

@@ -2,7 +2,7 @@
   "id": "/app",
   "name": "Meadow",
   "short_name": "Meadow",
-  "description": "One endless surface for writing, drawing and thinking, shared live.",
+  "description": "Free online whiteboard with an infinite canvas for writing, drawing and thinking, shared live.",
   "start_url": "/app",
   "scope": "/app",
   "display": "standalone",

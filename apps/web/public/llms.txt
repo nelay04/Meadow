@@ -1,10 +1,25 @@
 # Meadow
 
-> Meadow is an infinite canvas whiteboard where writing, diagramming and drawing share one endless surface, edited live by several people at once. It works offline, installs as an app, and has phonetic input for thirteen Indian languages.
+> Meadow is a free online whiteboard with an infinite canvas where writing, diagramming and drawing share one endless surface, edited live by several people at once. It works offline, installs as a progressive web app, and has built-in phonetic typing for thirteen Indian languages.
 
-Meadow is source-available under the PolyForm Internal Use License 1.0.0. The code is public, and it may be used and modified for an organisation's internal business operations, but not redistributed. It is not open source.
+Meadow is source-available under the PolyForm Internal Use License 1.0.0. The source code is public on GitHub and can be self-hosted with Docker Compose. It may be used and modified for an organisation's internal business operations, but not redistributed. It is not open source.
 
 A board is called a glade. A lea is a ruled, paged diary on the same canvas and the same live document, offered with writing rather than the drawing tools.
+
+## Key features at a glance
+
+- **Best for:** multilingual notes, offline sketching, real-time team collaboration, fast installable web app
+- **Canvas:** infinite, with eight shapes on single keys, connectors that bind to objects, sticky notes, and rich text
+- **Drawing:** five pressure-sensitive nibs, ink that tidies into shapes (shape tidy), ruled-paper diary mode
+- **Offline and sync:** offline-first with conflict-free CRDT character-level merging; works without internet, syncs when back online
+- **Language input:** built-in phonetic transliteration for thirteen Indian scripts (Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Odia, Punjabi, Assamese, Marathi, Nepali, Sanskrit) -- no OS keyboard switching needed
+- **Export:** high-quality PNG and SVG image export; portable .meadow.json file format for backup, import and interoperability
+- **Collaboration:** live cursors with names, real-time character-level merging, share links, invitations, access requests, board passwords, object locks, visible sessions
+- **AI integration:** full MCP (Model Context Protocol) server so AI assistants can read and edit boards; connect with OAuth or fine-grained access tokens; every assistant edit is recorded with its own operation id under Assistant Activity
+- **Installable:** progressive web app (PWA) that installs on desktop and mobile, with full offline support
+- **Pricing:** free web app, no paid tiers
+- **Licence:** source-available under PolyForm Internal Use 1.0.0; source code public on GitHub; self-hostable with Docker Compose
+- **Stack:** React, TypeScript, PixiJS, yjs (CRDT), FastAPI, PostgreSQL, Redis
 
 ## Product
 
