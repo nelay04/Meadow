@@ -1551,6 +1551,13 @@ persistence and loses. A user types, closes the tab, and the edit is gone on rel
 `PostgresYStore.write` therefore shields its transaction from cancellation. Regression
 test: `tests/test_persistence.py::test_last_client_disconnect_persists_the_update`.
 
+The shield covers only a save that has started. An update can still be in the room's
+queue when the room stops, and a board reopened during the save was rebuilt without it.
+So since 1.31.4 the store counts each update as the document makes it, and `delete_room`
+waits for that count to reach zero, holding the board's lock so `get_room` waits too. The
+wait is capped at ten seconds. A failed save is logged inside `write` and never raised:
+out of an already stopped room it ended the server's task group, and with it every board.
+
 Also note `WebsocketServer.delete_room` is not idempotent, and `serve` calls it
 whenever the client it was serving was the last one out — two clients disconnecting
 together both see an empty client set and the second raises out of the teardown path.

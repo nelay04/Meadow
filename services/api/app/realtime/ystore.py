@@ -60,6 +60,24 @@ class PostgresYStore(BaseYStore):
         self.board_id = uuid.UUID(path)
         self.metadata_callback = metadata_callback
         self.log = log or getLogger(__name__)
+        # Updates the document has made and the database does not hold yet.
+        self._unsaved = 0
+        self._all_saved = anyio.Event()
+        self._all_saved.set()
+
+    def expect_write(self, _event: object = None) -> None:
+        """Count an update the moment the document makes it, before anything queues it.
+
+        Subscribed to the room's document. Counting in `write` would be too late: an
+        update waits in the room's queue first, and that wait is where it can be lost.
+        """
+        if self._unsaved == 0:
+            self._all_saved = anyio.Event()
+        self._unsaved += 1
+
+    async def wait_until_saved(self) -> None:
+        """Return once every update counted so far has been written, or has failed to be."""
+        await self._all_saved.wait()
 
     async def write(self, data: bytes) -> None:
         """Append one Yjs update. Never updates in place.
@@ -78,25 +96,43 @@ class PostgresYStore(BaseYStore):
         Found by tests/test_persistence.py, which disconnects immediately after
         writing. It survived M0 only because real clients stayed connected long enough
         for the write to win the race.
+
+        A failure is logged here and goes no further. Raised, it ends the room's task
+        group, and for a room that has already been stopped pycrdt raises again while
+        handling that, out of the room and into the *server's* task group. One failed
+        save then refused every connect on every board until the process restarted.
         """
-        with anyio.CancelScope(shield=True):
-            async with SessionLocal() as session:
-                session.add(BoardUpdate(board_id=self.board_id, update=data))
-                # A document write is an edit, and the board list's "Edited N ago", the
-                # Recent view and the modified sort all read this column. The ORM's
-                # onupdate only fires when the boards row itself changes, which a
-                # document edit never does, so it has to be moved here.
-                await session.execute(
-                    update(Board)
-                    .where(
-                        Board.id == self.board_id,
-                        Board.updated_at < func.now() - EDIT_TIME_RESOLUTION,
-                    )
-                    .values(updated_at=func.now())
-                )
-                await session.commit()
+        try:
+            with anyio.CancelScope(shield=True):
+                await self._append(data)
+        except Exception:  # noqa: BLE001 - see above: nothing may escape into the room
+            self.log.exception("board %s: an update could not be saved", self.board_id)
+            return
+        finally:
+            if self._unsaved > 0:
+                self._unsaved -= 1
+                if self._unsaved == 0:
+                    self._all_saved.set()
         # After the commit, so the job can never read the log before this row is in it.
         search_queue.nudge(self.board_id)
+
+    async def _append(self, data: bytes) -> None:
+        """The insert itself, in one transaction with the board's edit time."""
+        async with SessionLocal() as session:
+            session.add(BoardUpdate(board_id=self.board_id, update=data))
+            # A document write is an edit, and the board list's "Edited N ago", the
+            # Recent view and the modified sort all read this column. The ORM's
+            # onupdate only fires when the boards row itself changes, which a
+            # document edit never does, so it has to be moved here.
+            await session.execute(
+                update(Board)
+                .where(
+                    Board.id == self.board_id,
+                    Board.updated_at < func.now() - EDIT_TIME_RESOLUTION,
+                )
+                .values(updated_at=func.now())
+            )
+            await session.commit()
 
     async def read(self) -> AsyncIterator[tuple[bytes, bytes, float]]:
         """Yield the latest snapshot, then every surviving update row.

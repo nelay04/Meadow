@@ -148,6 +148,10 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    env:
+      # The suites wait for the dev server on 127.0.0.1. Vite's default is `localhost`,
+      # which a runner can resolve to ::1 alone, and then nothing answers there.
+      MEADOW_WEB_HOST: 127.0.0.1
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -267,6 +271,10 @@ jobs:
             echo "BACKUP_UID=$(id -u)"
             echo "BACKUP_GID=$(id -g)"
           } >> .env.prod
+      - name: backup directory
+        # Made here, by the user the sidecar runs as. Left to docker, a missing bind
+        # mount is created as root and the first dump cannot be written.
+        run: mkdir -p backups
       - name: build and start
         run: docker compose --env-file .env.prod up -d --build --wait
       - name: stack check

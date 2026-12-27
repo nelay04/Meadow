@@ -11,6 +11,31 @@ away getting there.
 
 ---
 
+## [1.31.4] - [27-Dec-2026]
+
+### Fixed
+- **An edit made just before leaving a glade is always saved.** Closing a glade's room
+  cancelled the queue that carries edits to the database, so one still in the queue when
+  the last person left was lost. The room now closes only once its edits are saved, or
+  after ten seconds if the database has stopped answering.
+- **A glade reopened straight away shows the last edit.** Reopening did not wait for a save
+  still under way, so the glade could open without it until the next load.
+- **One failed save no longer stops live editing for everybody.** A save that failed after
+  its glade had closed took the whole realtime server down with it, and no glade could
+  connect until the API was restarted. It is now logged against that glade and goes no
+  further.
+
+### Tests
+- Each of the three has a test in `test_persistence.py` that failed before the fix.
+- **CI can run its browser and stack jobs again.** The browser suites looked for the dev
+  server on `127.0.0.1` while it could be listening on `::1` alone, and the backup
+  container could not write to a directory docker had made as root.
+- `pnpm check:stack` looks for the app at `/app`, where it has been since the landing page
+  took `/`, and expects a 404 for an unknown address.
+
+### Reversed
+- Nothing.
+
 ## [1.31.3] - [27-Dec-2026]
 
 ### Changed

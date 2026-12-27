@@ -64,11 +64,20 @@ async function phaseStatic() {
   console.log('\n== phase: the SPA is served, not a placeholder')
 
   const index = await fetch(`${BASE}/`)
-  const html = await index.text()
   log(index.ok, `GET / -> ${index.status}`)
+
+  // The app is at /app; / is the landing page, which loads no bundle.
+  const app = await fetch(`${BASE}/app`)
+  const html = await app.text()
+  log(app.ok, `GET /app -> ${app.status}`)
   log(
     /<script[^>]+src="\/assets\/[^"]+\.js"/.test(html),
-    'index.html references a fingerprinted bundle',
+    'the app references a fingerprinted bundle',
+  )
+  log(
+    (app.headers.get('cache-control') ?? '').includes('no-cache'),
+    'the app document is not cacheable',
+    app.headers.get('cache-control'),
   )
   log(
     (index.headers.get('cache-control') ?? '').includes('no-cache'),
@@ -80,10 +89,10 @@ async function phaseStatic() {
     'security headers are set on the document',
   )
 
-  // A client-side route is not a file on disk. Without the fallback this 404s and the
-  // app is unusable on reload, which is the classic SPA deployment bug.
+  // The app is hash-routed, so no path below / is a client-side route. An unknown one
+  // is missing and has to say so, or a crawler finds the landing page at every address.
   const deep = await fetch(`${BASE}/board/2f1c9a44-0000-4000-8000-000000000000`)
-  log(deep.ok, `GET /board/<uuid> falls back to the app -> ${deep.status}`)
+  log(deep.status === 404, `an unknown path is a 404 -> ${deep.status}`)
 
   const bundle = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
   if (bundle === undefined) {

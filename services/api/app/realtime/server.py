@@ -9,7 +9,13 @@ from collections import defaultdict
 from logging import Logger, getLogger
 from typing import Any
 
-from anyio import BrokenResourceError, ClosedResourceError, Lock
+from anyio import (
+    BrokenResourceError,
+    CancelScope,
+    ClosedResourceError,
+    Lock,
+    move_on_after,
+)
 from fastapi import WebSocket
 from pycrdt import Channel, Doc, create_awareness_message
 from pycrdt.websocket import WebsocketServer, YRoom
@@ -18,6 +24,11 @@ from starlette.websockets import WebSocketDisconnect
 from app.realtime.ystore import PostgresYStore
 
 logger = getLogger(__name__)
+
+#: How long closing a room waits for its last updates to reach Postgres. A save takes
+#: milliseconds; this is for a database that has stopped answering, where waiting for
+#: ever would leave the board impossible to reopen.
+SAVE_ON_CLOSE_TIMEOUT_SECONDS = 10.0
 
 #: The ways "the peer is not there any more" arrives, which is not an error condition.
 #:
@@ -192,6 +203,15 @@ class MeadowWebsocketServer(WebsocketServer):
         teardown path of a perfectly ordinary disconnect.
 
         Resolving the name defensively and popping once makes the second call a no-op.
+
+        The room is stopped only once its updates are saved, and holds the board's lock
+        until then. Stopping cancels the queue that carries updates to the store, so an
+        edit made on the way out was lost if it was still in there. And the lock is what
+        makes `get_room` wait: a board reopened during the last save used to be rebuilt
+        from the rows before it, and showed the board without that edit.
+
+        Shielded, because this runs while a connection is being torn down, often inside
+        a scope that is already cancelled, and an await there would be abandoned.
         """
         if name is not None and room is not None:
             raise RuntimeError("Cannot pass name and room")
@@ -203,10 +223,26 @@ class MeadowWebsocketServer(WebsocketServer):
             if name is None:
                 return
 
-        existing = self.rooms.pop(name, None)
-        if existing is None:
-            return
-        await existing.stop()
+        with CancelScope(shield=True):
+            async with self._room_locks[name]:
+                existing = self.rooms.get(name)
+                if existing is None or (room is not None and existing is not room):
+                    return
+
+                store = existing.ystore
+                if isinstance(store, PostgresYStore):
+                    with move_on_after(SAVE_ON_CLOSE_TIMEOUT_SECONDS) as waited:
+                        await store.wait_until_saved()
+                    if waited.cancelled_caught:
+                        self.log.error("board %s: closed with updates still unsaved", name)
+
+                # Somebody can join during the wait. The room is theirs now, and the
+                # last one of them out closes it.
+                if existing.clients:
+                    return
+
+                del self.rooms[name]
+                await existing.stop()
 
     async def get_room(self, name: str) -> YRoom:
         """The one room for a board, created at most once.
@@ -242,6 +278,9 @@ class MeadowWebsocketServer(WebsocketServer):
                 # the store once started, so replaying history here does not re-append
                 # it.
                 await ystore.apply_updates(ydoc)
+
+                # After the replay, so history is not counted as waiting to be saved.
+                ydoc.observe(ystore.expect_write)
 
                 self.rooms[name] = YRoom(
                     ready=self.rooms_ready,

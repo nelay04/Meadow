@@ -1,14 +1,26 @@
 """Durability of the CRDT log, and the compaction transaction from ARCHITECTURE 3."""
 
 import asyncio
+import time
 import uuid
+from typing import Any
 
+import anyio
 import asyncpg
+import pytest
+from pycrdt import Channel, Doc
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.testclient import TestClient
 
+from tests import ywire
 from tests.conftest import TEST_DATABASE_URL, Actor, _asyncpg_dsn
-from tests.wsclient import board_objects, write_object
+from tests.wsclient import (
+    board_objects,
+    drain_until_update,
+    make_update,
+    write_object,
+    ws_url,
+)
 
 
 def compact(board_id: str) -> int:
@@ -59,6 +71,120 @@ def test_last_client_disconnect_persists_the_update(client: TestClient, owner: A
 
     assert _count_updates(board_id) > 0, "update lost between the last write and disconnect"
     assert "alpha" in board_objects(client, owner, board_id)
+
+
+def test_reopening_waits_for_a_save_still_in_flight(
+    client: TestClient, owner: Actor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A board reopened during the last save must show what that save holds.
+
+    The shield in `write` keeps the save alive after the room is gone, but nothing made
+    the next room wait for it, so a quick reopen rebuilt the board from the rows before
+    it. The save is slowed here because on a fast machine it nearly always wins.
+    """
+    from app.realtime.ystore import PostgresYStore
+
+    real = PostgresYStore._append
+
+    async def slow(self: PostgresYStore, data: bytes) -> None:
+        await anyio.sleep(0.5)
+        await real(self, data)
+
+    monkeypatch.setattr(PostgresYStore, "_append", slow)
+
+    board_id = owner.create_board()
+    write_object(client, owner, board_id, alpha={"id": "alpha", "type": "rect"})
+
+    assert "alpha" in board_objects(client, owner, board_id)
+
+
+def test_an_update_still_queued_when_the_last_client_leaves_is_saved(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An update and the disconnect behind it, read without a pause between them.
+
+    The room passes updates to the store through a queue. A client that sends and leaves
+    can have its room stopped with the update still in there: the save has not started,
+    so the shield in `write` has nothing to protect. Driven without a socket, because
+    only then is the order of the two exact.
+    """
+    from app.realtime.server import MeadowWebsocketServer
+    from app.realtime.ystore import PostgresYStore
+
+    saved: list[bytes] = []
+
+    async def record(self: PostgresYStore, data: bytes) -> None:
+        saved.append(data)
+
+    async def nothing_stored(self: PostgresYStore, ydoc: Any) -> None:
+        return None
+
+    monkeypatch.setattr(PostgresYStore, "_append", record)
+    monkeypatch.setattr(PostgresYStore, "apply_updates", nothing_stored)
+
+    class SendsThenLeaves(Channel):
+        path = str(uuid.uuid4())
+
+        def __init__(self) -> None:
+            self.messages = [ywire.sync_update(make_update(alpha={"id": "alpha"}))]
+
+        async def send(self, message: bytes) -> None:
+            return None
+
+        async def recv(self) -> bytes:
+            return self.messages.pop(0)
+
+        async def __anext__(self) -> bytes:
+            if not self.messages:
+                raise StopAsyncIteration
+            return await self.recv()
+
+    async def run() -> None:
+        async with MeadowWebsocketServer() as server:
+            await server.serve(SendsThenLeaves())
+            assert server.rooms == {}
+
+    asyncio.run(run())
+    assert len(saved) == 1
+
+
+def test_a_save_that_fails_after_everyone_left_does_not_stop_realtime(
+    client: TestClient, owner: Actor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One board's failed save must not end live editing on every other board.
+
+    The save runs on the room's task group. With the room already stopped, pycrdt's
+    handling of the failure raised a second error out of the room and into the server's
+    task group, and every connect after that was refused until the process restarted.
+    """
+    from app.realtime import ystore
+
+    real = ystore.SessionLocal
+    failing = False
+
+    class FailsLate:
+        async def __aenter__(self) -> None:
+            await anyio.sleep(0.3)
+            raise ConnectionError("the database went away")
+
+        async def __aexit__(self, *exc: object) -> None:
+            return None
+
+    monkeypatch.setattr(ystore, "SessionLocal", lambda: FailsLate() if failing else real())
+
+    first, second = owner.create_board(), owner.create_board()
+    with client.websocket_connect(ws_url(first, owner.ws_token(first)["token"])) as websocket:
+        websocket.send_bytes(ywire.sync_step1(Doc().get_state()))
+        drain_until_update(websocket)
+        failing = True
+        websocket.send_bytes(ywire.sync_update(make_update(alpha={"id": "alpha"})))
+        websocket.send_bytes(ywire.sync_step1(Doc().get_state()))
+        drain_until_update(websocket)
+    time.sleep(0.6)
+    failing = False
+
+    write_object(client, owner, second, beta={"id": "beta", "type": "rect"})
+    assert "beta" in board_objects(client, owner, second)
 
 
 def test_state_reloads_from_postgres_after_room_eviction(
