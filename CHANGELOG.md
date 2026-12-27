@@ -11,6 +11,18 @@ away getting there.
 
 ---
 
+## [1.32.0] - [28-Dec-2026]
+
+### Changed
+- **Meadow is now open source, under AGPL-3.0-or-later.** Anyone may use, modify, share
+  and host it, including commercially. Distributed copies carry the source under the same
+  licence, and anyone running a modified version over a network offers its users that
+  version's source.
+
+### Reversed
+- **PolyForm Internal Use 1.0.0 is no longer the licence.** It allowed internal business
+  use only and did not allow distribution.
+
 ## [1.31.4] - [27-Dec-2026]
 
 ### Fixed

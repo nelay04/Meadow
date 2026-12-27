@@ -287,15 +287,23 @@ than the server talking to itself, and it kills the server process mid-run to pr
 state comes back from the database rather than from memory. The answer was yes, so the
 stack stayed.
 
-v1 is deployed and live at [meadow.creara.in](https://meadow.creara.in); the current release is `1.31.4`.
+v1 is deployed and live at [meadow.creara.in](https://meadow.creara.in); the current release is `1.32.0`.
 Delivery record, including the work that was thrown away and why: [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
 ## License
 
-Copyright (c) 2026 Nelay Karmakar.
+Meadow - Infinite canvas collaborative whiteboard
 
-[PolyForm Internal Use License 1.0.0](LICENSE.md). You may use and modify Meadow for the
-internal business operations of you and your company. You may not distribute it, in
-original or modified form. For any other use, ask.
+Copyright (C) 2026 Nelay Karmakar
+
+Meadow is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version.
+
+Meadow is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the [GNU Affero General Public License](LICENSE.md)
+for more details.

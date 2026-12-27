@@ -2150,9 +2150,9 @@ on with 2D canvas calls. The real text lives in the DOM overlay, so extracting t
 WebGL canvas alone produces a board on which every sticky note is blank.
 
 ### M6 — Ship v1
-Infrastructure, README, deploy. In progress: the images, the production compose, the
-proxy config and CI exist and are exercised; the deploy to `meadow.creara.in` and the
-demo recording are not done, and the licence is unchosen.
+Infrastructure, README, deploy. The images, the production compose, the proxy config and
+CI exist and are exercised. Meadow is deployed at `meadow.creara.in` and licensed under
+AGPL-3.0-or-later. The demo recording is not done.
 
 The milestone also absorbed a round of interaction work the design record had left
 unstated, because "canvas engine done" turned out to mean the geometry was done and the

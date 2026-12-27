@@ -713,7 +713,7 @@ wheels = [
 
 [[package]]
 name = "meadow-api"
-version = "1.31.4"
+version = "1.32.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
