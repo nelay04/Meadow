@@ -110,6 +110,30 @@ describe('connectBoard', () => {
     link.destroy()
   })
 
+  it('opens nothing for a glade that was left while its token was being minted', async () => {
+    const { connectBoard } = await import('./provider')
+    let access = 0
+    const link = connectBoard({
+      boardId: 'b1',
+      doc: new Y.Doc(),
+      linkToken: null,
+      authenticated: true,
+      onState: () => {},
+      onAccess: () => {
+        access += 1
+      },
+    })
+
+    // Before the mint has answered. The socket this used to open belonged to nobody, and
+    // once the server closed it, y-websocket replayed its spent token without end.
+    link.destroy()
+    await flush()
+
+    expect(mintWsToken).toHaveBeenCalledTimes(1)
+    expect(sockets).toHaveLength(0)
+    expect(access).toBe(0)
+  })
+
   it('recovers from an ordinary network close too', async () => {
     const { connectBoard } = await import('./provider')
     const link = connectBoard({

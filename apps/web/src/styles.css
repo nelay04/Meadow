@@ -557,7 +557,10 @@ input:focus {
   box-shadow: var(--ring);
 }
 
-label {
+/* `.field` is a label's box for a field that cannot be wrapped in one, because it has a
+   button beside its caption. See `.label-row`. */
+label,
+.field {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -618,6 +621,11 @@ label {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+/* The row's own size, which is not the same in the auth form and in a `.modal-field`. */
+.label-row > label {
+  font-size: inherit;
 }
 
 /* Quiet, and a control by colour rather than by an underline or a box: an underlined

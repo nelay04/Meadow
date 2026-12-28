@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { Wordmark } from '../../ui/Brand'
@@ -22,6 +22,7 @@ type Props = {
 export default function LoginPage({ next, onCancel }: Props = {}) {
   const { login, register, signInError, clearSignInError, signInNotice, clearSignInNotice } =
     useAuth()
+  const passwordId = useId()
   /*
    * An invitation opens this on Register, with the address already in the field.
    *
@@ -268,12 +269,15 @@ export default function LoginPage({ next, onCancel }: Props = {}) {
             />
           </label>
 
-          <label>
+          <div className="field">
             {/* The action sits with the field it acts on, at the end of its own label
                 row: a forgotten password is remembered while looking at the password
-                box, not at the bottom of the form. */}
+                box, not at the bottom of the form.
+
+                Beside the label and never inside it: a label acts on the first control
+                it contains, so a click on the word "Password" would press the button. */}
             <span className="label-row">
-              Password
+              <label htmlFor={passwordId}>Password</label>
               {mode === 'login' && (
                 <button
                   type="button"
@@ -286,6 +290,7 @@ export default function LoginPage({ next, onCancel }: Props = {}) {
               )}
             </span>
             <input
+              id={passwordId}
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -294,7 +299,7 @@ export default function LoginPage({ next, onCancel }: Props = {}) {
               placeholder={mode === 'register' ? 'At least 12 characters' : ''}
               required
             />
-          </label>
+          </div>
 
           {error !== null && <p className="error">{error}</p>}
           {notice !== null && <p className="notice">{notice}</p>}

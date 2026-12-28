@@ -171,6 +171,10 @@ export function connectBoard({
         authenticated || linkToken === null
           ? await mintWsToken(boardId, linkToken, pass)
           : await mintGuestWsToken(linkToken, pass)
+      // Left, or taken offline, while the mint was in flight. Connecting now would open a
+      // socket nobody owns, and since the close handler below ignores an unwanted
+      // connection, y-websocket would replay its spent token without end.
+      if (!wantConnection || destroyed) return
       // Re-read on every attempt: an access change is exactly why the server closed
       // the previous socket, so the reconnect is where the client learns the new
       // answer - a promotion, a demotion, or the board having just been locked.

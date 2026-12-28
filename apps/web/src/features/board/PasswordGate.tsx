@@ -32,7 +32,7 @@
  * one problem.
  */
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import * as api from '../../lib/api'
 import { ApiError } from '../../lib/api'
@@ -82,6 +82,8 @@ export function PasswordGate({
   onBack,
 }: Props) {
   const { user } = useAuth()
+  const passwordId = useId()
+  const temporaryId = useId()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -244,9 +246,12 @@ export function PasswordGate({
             </p>
 
             <form className="password-gate" onSubmit={(event) => void submit(event)}>
-              <label className="modal-field">
+              <div className="field modal-field">
+                {/* The button is beside the label and never inside it: a label acts on
+                    the first control it contains, so a click on the word "Password"
+                    would send a code. */}
                 <span className="label-row">
-                  <span>Password</span>
+                  <label htmlFor={passwordId}>Password</label>
                   {/* The owner and nobody else. Everybody else - a member, a stranger
                       on a link, a visitor with no account at all - has no inbox this
                       could send anything to and no route it could open, so the honest
@@ -263,6 +268,7 @@ export function PasswordGate({
                   )}
                 </span>
                 <input
+                  id={passwordId}
                   // Autofocused because there is exactly one thing to do on this screen and
                   // making somebody click into the only field first is a step for nothing.
                   autoFocus
@@ -277,7 +283,7 @@ export function PasswordGate({
                     if (error !== null) setError(null)
                   }}
                 />
-              </label>
+              </div>
 
               {error !== null && <p className="error">{error}</p>}
 
@@ -371,7 +377,7 @@ export function PasswordGate({
             <div className="password-gate">
               <div className="modal-field">
                 <span className="label-row">
-                  <span>Temporary password</span>
+                  <label htmlFor={temporaryId}>Temporary password</label>
                   <button
                     type="button"
                     className="label-action"
@@ -393,7 +399,12 @@ export function PasswordGate({
                 {/* Readonly rather than plain text: it can be selected, dragged and
                     copied by hand on a browser where the clipboard is unavailable, which
                     is every un-TLS'd deployment. */}
-                <input className="mono" readOnly value={recovered.password} />
+                <input
+                  id={temporaryId}
+                  className="mono"
+                  readOnly
+                  value={recovered.password}
+                />
               </div>
 
               {!recovered.mailed && (
