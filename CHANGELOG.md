@@ -27,6 +27,11 @@ away getting there.
   glade that sent its owner a code.
 - **Leaving a glade while it is still connecting no longer leaves a connection behind**
   that retried without end.
+- **Assistant activity says what an assistant did.** Each edit was filed under the glade's
+  id instead of the tool that made it, so the list showed a bare id. New edits read as
+  "Tidied the layout" or "Drew a diagram"; entries already saved keep the old label.
+- **Importing a glade and moving a lea page through an assistant are now in that list**,
+  and so is a page move that was refused. Neither was logged before.
 
 ## [1.32.0] - [28-Dec-2026]
 
