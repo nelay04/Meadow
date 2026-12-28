@@ -218,6 +218,9 @@ jobs:
       - name: loading e2e
         if: ${{ !cancelled() }}
         run: pnpm e2e:loading
+      - name: unlock e2e
+        if: ${{ !cancelled() }}
+        run: pnpm e2e:unlock
       - name: readme shots
         if: ${{ !cancelled() }}
         # The screenshot generator, run as a suite. It is the only check that the

@@ -9,8 +9,10 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import { Awareness } from 'y-protocols/awareness'
+import * as Y from 'yjs'
 
-import { readLaser } from './awareness'
+import { readLaser, trackPresence } from './awareness'
 
 describe('readLaser', () => {
   it('takes a well-formed mark unchanged', () => {
@@ -99,5 +101,47 @@ describe('readLaser', () => {
     // would pair every x with the previous y and draw a trail nobody made; reading
     // from the end keeps the head where it belongs.
     expect(readLaser({ p: [9, 0, 0, 10, 12], a: 1 })?.points).toEqual([0, 0, 10, 12])
+  })
+})
+
+describe('setProfile', () => {
+  const setup = () => {
+    const awareness = new Awareness(new Y.Doc())
+    const handle = trackPresence(
+      awareness,
+      { id: 'u1', name: 'Ada', avatarUrl: null, role: 'viewer' },
+      () => {},
+    )
+    let updates = 0
+    awareness.on('update', () => {
+      updates += 1
+    })
+    const done = () => {
+      handle.destroy()
+      awareness.destroy()
+    }
+    return { awareness, handle, updates: () => updates, done }
+  }
+
+  it('publishes a new name and picture and keeps the role and the selection', () => {
+    const { awareness, handle, done } = setup()
+    handle.setRole('editor')
+    handle.setSelection(['a'])
+    handle.setProfile({ name: 'Ada L', avatarUrl: '/ada.png' })
+    expect(awareness.getLocalState()).toMatchObject({
+      user: { id: 'u1', name: 'Ada L', avatarUrl: '/ada.png', role: 'editor', canWrite: true },
+      selection: ['a'],
+    })
+    // And a role change after it does not bring the old name back.
+    handle.setRole('viewer')
+    expect(awareness.getLocalState()?.user).toMatchObject({ name: 'Ada L', role: 'viewer' })
+    done()
+  })
+
+  it('says nothing to the room when nothing changed', () => {
+    const { handle, updates, done } = setup()
+    handle.setProfile({ name: 'Ada', avatarUrl: null })
+    expect(updates()).toBe(0)
+    done()
   })
 })

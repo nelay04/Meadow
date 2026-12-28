@@ -11,6 +11,23 @@ away getting there.
 
 ---
 
+## [1.32.1] - [28-Dec-2026]
+
+### Fixed
+- **An unlocked glade opens once and keeps its zoom.** After a password, or after being
+  let in, a glade could open about five times over sixteen seconds, going back to its
+  first zoom each time. The page being reloaded sometimes renewed the session on its way
+  out, which left the new page with a cookie that was already spent. It now waits a
+  second before asking, and a page that is going away never gets that far. An ordinary
+  reload could hit the same fault.
+- **A session check no longer rebuilds an open glade.** Fetching the same account again
+  closed the glade and opened it from the start. A changed name or picture now reaches
+  the room on the connection that is already open.
+- **Clicking the word "Password" no longer presses the button beside it.** On a locked
+  glade that sent its owner a code.
+- **Leaving a glade while it is still connecting no longer leaves a connection behind**
+  that retried without end.
+
 ## [1.32.0] - [28-Dec-2026]
 
 ### Changed

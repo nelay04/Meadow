@@ -1,7 +1,7 @@
 {
   "name": "meadow",
   "private": true,
-  "version": "1.32.0",
+  "version": "1.32.1",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "packageManager": "pnpm@11.29.1",
@@ -35,6 +35,7 @@
     "e2e:mcp": "node scripts/mcp-e2e.mjs",
     "e2e:connect": "node scripts/connect-e2e.mjs",
     "e2e:loading": "node scripts/loading-e2e.mjs",
+    "e2e:unlock": "node scripts/unlock-e2e.mjs",
     "readme:shots": "node scripts/readme-shots.mjs",
     "check:stack": "node scripts/stack-check.mjs"
   },

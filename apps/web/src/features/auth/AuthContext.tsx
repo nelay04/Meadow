@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useToast } from '../../ui/Toaster'
 import * as api from '../../lib/api'
 import type { AuthSession, ProfilePatch, RegistrationPending, User } from '../../lib/api'
+import { recoverFeed } from './feedRecovery'
 import { providerLabel } from './providers'
 
 type AuthState = {
@@ -335,9 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const source = new EventSource(api.SESSIONS_STREAM_URL, { withCredentials: true })
     streamRef.current = source
-    let reopen: ReturnType<typeof setTimeout> | null = null
-    // The check below is awaited, so it can land after this effect has been torn down.
-    let stopped = false
+    let stopRecovery: (() => void) | null = null
 
     source.addEventListener('sessions', (event) => {
       // A frame arrived, so the feed works. The next failure backs off from the start
@@ -386,21 +385,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
        * than the one above: the session ended while this browser was not connected,
        * and whether it was terminated, logged out in another tab or simply expired is
        * not knowable from here. Naming the wrong one would be worse than naming none.
+       *
+       * Not asked at once: this also fires on a page being reloaded. See `recoverFeed`.
        */
-      void revalidate().then((state) => {
-        if (stopped || state === 'none') return
-        // Signed in, or no way to tell. Either way this browser now has no feed, and
-        // without one it would not hear about a real termination until a reload. So
-        // reopen, backing off, rather than going deaf.
-        const wait = Math.min(30_000, 1_000 * 2 ** attemptsRef.current)
-        attemptsRef.current += 1
-        reopen = setTimeout(() => setFeedEpoch((epoch) => epoch + 1), wait)
+      stopRecovery = recoverFeed({
+        ask: revalidate,
+        backoff: () => Math.min(30_000, 1_000 * 2 ** attemptsRef.current++),
+        reopen: () => setFeedEpoch((epoch) => epoch + 1),
       })
     }
 
     return () => {
-      stopped = true
-      if (reopen !== null) clearTimeout(reopen)
+      stopRecovery?.()
       source.close()
       streamRef.current = null
     }

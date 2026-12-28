@@ -166,6 +166,12 @@ export type PresenceHandle = {
    */
   setRole(role: BoardRole): void
   /**
+   * Republish the name and picture, which their owner can change with a glade open.
+   *
+   * Never the id: a different person is a different connection.
+   */
+  setProfile(profile: { name: string; avatarUrl: string | null }): void
+  /**
    * Re-introduce this client to the room, after the socket has been replaced.
    *
    * Called on every connect, including reconnects, and it is the difference between
@@ -352,6 +358,12 @@ export function trackPresence(
     setRole(role) {
       if (announced.role === role) return
       announced = { ...announced, role, canWrite: roleCanWrite(role) }
+      awareness.setLocalStateField('user', announced)
+    },
+
+    setProfile({ name, avatarUrl }) {
+      if (announced.name === name && announced.avatarUrl === avatarUrl) return
+      announced = { ...announced, name, avatarUrl }
       awareness.setLocalStateField('user', announced)
     },
 

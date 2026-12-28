@@ -719,6 +719,17 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
   const connection = useRef<BoardConnection | null>(null)
 
   const { user } = useAuth()
+  /*
+   * Who is signed in, for effects that must not run again because the same person was
+   * fetched again. Every session check replaces the `user` object, and the connection
+   * effect used to depend on it: each check tore the glade down and rebuilt it, losing
+   * the zoom and reopening the socket.
+   */
+  const userId = user?.id ?? null
+  const userRef = useRef(user)
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
   const toast = useToast()
   const prompt = usePrompt()
   const confirm = useConfirm()
@@ -1261,6 +1272,9 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
   }, [screen, boardId, doc])
 
   useEffect(() => {
+    // Read, not depended on: a new name or picture is published by the effect after
+    // this one, on the connection that is already open.
+    const user = userRef.current
     const link = connectBoard({
       boardId,
       doc,
@@ -1336,7 +1350,13 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
       link.destroy()
       doc.destroy()
     }
-  }, [boardId, doc, user, applyWanderers])
+  }, [boardId, doc, userId, applyWanderers])
+
+  // A name or picture changed while the glade is open still has to reach the room.
+  useEffect(() => {
+    if (user === null) return
+    presence.current?.setProfile({ name: user.display_name, avatarUrl: user.avatar_url })
+  }, [user])
 
   /*
    * Losing access erases the local copy.
@@ -1764,7 +1784,7 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
     // board list, they have no board list, and every attempt would be an unauthenticated
     // PUT that 401s and drags a refresh attempt along behind it - twice a minute, for a
     // picture nobody would ever be shown.
-    if (!canWrite || user === null) return
+    if (!canWrite || userId === null) return
 
     let disposed = false
 
@@ -1800,7 +1820,7 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onHidden)
     }
-  }, [boardId, canWrite, canvas.engine, user])
+  }, [boardId, canWrite, canvas.engine, userId])
 
   /*
    * Clearing the board clears its preview, straight away.
@@ -1810,11 +1830,11 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
    * when a stale picture is most obviously wrong.
    */
   useEffect(() => {
-    if (!canWrite || user === null || !docReady || !empty) return
+    if (!canWrite || userId === null || !docReady || !empty) return
     void api.deleteThumbnail(boardId).catch(() => {
       // Cosmetic, like the capture itself.
     })
-  }, [boardId, canWrite, docReady, empty, user])
+  }, [boardId, canWrite, docReady, empty, userId])
 
   /*
    * Refused, so nothing of the glade is drawn.

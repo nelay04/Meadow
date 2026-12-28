@@ -236,6 +236,12 @@ def test_a_refresh_racing_its_own_rotation_is_not_theft(client: TestClient) -> N
     assert loser.status_code == 200, "a refresh racing its own rotation must not be theft"
     assert loser.json()["access_token"]
 
+    # No replacement cookie, or a replayed token would buy a renewable session. And the
+    # spent one opens no sessions stream, so the client has to avoid losing a rotation.
+    assert "set-cookie" not in loser.headers
+    client.cookies.set(REFRESH_COOKIE, original)
+    assert client.get("/api/v1/auth/sessions/stream").status_code == 401
+
     # The grace path mints an access token and leaves the cookie alone, so the winner's
     # token is still the live one and the family was never revoked.
     client.cookies.set(REFRESH_COOKIE, rotated)

@@ -130,6 +130,7 @@ pnpm e2e:board                             # auth -> draw -> type -> reload
 pnpm e2e:presence                          # two real browsers on one board
 pnpm e2e:sessions                          # a session terminated from another device
 pnpm e2e:bengali                           # phonetic input, end to end
+pnpm e2e:unlock                            # an unlocked glade opens once
 pnpm check:stack                           # the production stack, through nginx
 
 pnpm hooks:run                             # the pre-commit hook, on what is staged now
