@@ -53,6 +53,24 @@ import { DEFAULT_SNAPSHOT_WIDTH, MAX_SNAPSHOT_WIDTH } from './snapshot'
 import { fitNodeSize } from './sizing'
 import { checkLayout, planTidy } from './tidy'
 
+/**
+ * The tools that write, by the name the audit trail files them under.
+ *
+ * A closed list and not `string`, so passing a glade's id here is a type error. It was
+ * once passed for exactly that long unnoticed, and every row in the activity panel read
+ * as a bare id.
+ */
+type ToolName =
+  | 'create_nodes'
+  | 'connect'
+  | 'update_objects'
+  | 'delete_objects'
+  | 'set_text'
+  | 'apply_diagram'
+  | 'tidy_layout'
+  | 'move_lea_page'
+  | 'import_glade'
+
 
 /**
  * A sticky given more text than its card holds gets taller to hold it, as it would in
@@ -368,7 +386,7 @@ export function createServer({
    * is on the glade. The hole is not silent, it goes to stderr, which is where this
    * server's own diagnostics go.
    */
-  const report = async (room: Room, event: McpEvent): Promise<void> => {
+  const report = async (room: Room, event: McpEvent & { tool: ToolName }): Promise<void> => {
     try {
       await api.recordEvent(room.board.id, event)
     } catch (error) {
@@ -411,8 +429,14 @@ export function createServer({
     return result
   }
 
-  /** Plan, then preview or apply, then point the cursor at the result. */
+  /**
+   * Plan, then preview or apply, then point the cursor at the result.
+   *
+   * `tool` is the name the audit trail files the write under, so the activity panel can
+   * say what was done rather than only how much of it.
+   */
   const edit = async (
+    tool: ToolName,
     id: string,
     wantPreview: boolean | undefined,
     plan: (room: Room) => Promise<{ batch: EditBatch; extra?: Record<string, unknown> }>,
@@ -457,7 +481,7 @@ export function createServer({
     if (blocked.length > 0) {
       await report(room, {
         operationId,
-        tool: id,
+        tool,
         requested,
         accepted: 0,
         durationMs: Date.now() - started,
@@ -469,14 +493,14 @@ export function createServer({
 
     let result: EditResult
     try {
-      result = applyEdits(room.session, batch, new McpOrigin(operationId, id))
+      result = applyEdits(room.session, batch, new McpOrigin(operationId, tool))
       await (await roomsFor()).flush(room)
     } catch (error) {
       // A write that got as far as being attempted and did not finish is the row most
       // worth having, so it is recorded before the error goes back up.
       await report(room, {
         operationId,
-        tool: id,
+        tool,
         requested,
         accepted: 0,
         durationMs: Date.now() - started,
@@ -488,7 +512,7 @@ export function createServer({
 
     await report(room, {
       operationId,
-      tool: id,
+      tool,
       requested,
       accepted:
         Object.keys(result.ids).length + result.updated.length + result.removed.length,
@@ -939,6 +963,7 @@ export function createServer({
       }) =>
         guarded(() =>
           edit(
+            'create_nodes',
             glade_id,
             wantPreview,
             async (room) => ({
@@ -971,6 +996,7 @@ export function createServer({
       ({ glade_id, edges, preview: wantPreview, snapshot: wantSnapshot }) =>
         guarded(() =>
           edit(
+            'connect',
             glade_id,
             wantPreview,
             async (room) => ({
@@ -1020,6 +1046,7 @@ export function createServer({
       ({ glade_id, updates, preview: wantPreview, snapshot: wantSnapshot }) =>
         guarded(() =>
           edit(
+            'update_objects',
             glade_id,
             wantPreview,
             async (room) => ({
@@ -1048,7 +1075,7 @@ export function createServer({
       },
       ({ glade_id, ids, preview: wantPreview }) =>
         guarded(() =>
-          edit(glade_id, wantPreview, async (room) => ({
+          edit('delete_objects', glade_id, wantPreview, async (room) => ({
             batch: planRemove(room.session, ids),
           })),
         ),
@@ -1075,6 +1102,7 @@ export function createServer({
       ({ glade_id, id, text, markdown, preview: wantPreview, snapshot: wantSnapshot }) =>
         guarded(() =>
           edit(
+            'set_text',
             glade_id,
             wantPreview,
             async (room) => {
@@ -1134,6 +1162,7 @@ export function createServer({
       ({ glade_id, diagram, mermaid, placement, preview: wantPreview, snapshot: wantSnapshot }) =>
         guarded(() =>
           edit(
+            'apply_diagram',
             glade_id,
             wantPreview,
             async (room) => {
@@ -1216,13 +1245,34 @@ export function createServer({
               pages: order,
             })
           }
-          if (blocked !== null) return refused(blocked)
+          const entry = {
+            operationId: randomUUID(),
+            tool: 'move_lea_page' as const,
+            requested: 1,
+          }
+          const started = Date.now()
+          if (blocked !== null) {
+            await report(room, {
+              ...entry,
+              accepted: 0,
+              durationMs: 0,
+              outcome: 'refused',
+              reason: blocked,
+            })
+            return refused(blocked)
+          }
           if (from === to) return ok({ moved: false, pages })
 
           if (!movePage(room.session, from, to)) {
             return refused('The page could not be moved. Read the pages again and retry.')
           }
           await (await roomsFor()).flush(room)
+          await report(room, {
+            ...entry,
+            accepted: 1,
+            durationMs: Date.now() - started,
+            outcome: 'applied',
+          })
           return ok({ moved: true, pages: leaPages(room) })
         }),
     ),
@@ -1326,6 +1376,7 @@ export function createServer({
       }) =>
         guarded(() =>
           edit(
+            'tidy_layout',
             glade_id,
             wantPreview,
             async (room) => ({
@@ -1369,8 +1420,17 @@ export function createServer({
           const room = await openRoom(board.id)
           const blocked = refusal(room, 'edit')
           if (blocked !== null) return refused(blocked)
+          const started = Date.now()
           const counts = importGlade(room.session, parsed.file)
           await (await roomsFor()).flush(room)
+          await report(room, {
+            operationId: randomUUID(),
+            tool: 'import_glade',
+            requested: parsed.file.objects.length,
+            accepted: room.session.objects.size,
+            durationMs: Date.now() - started,
+            outcome: 'applied',
+          })
           return ok({
             id: board.id,
             title: board.title,
