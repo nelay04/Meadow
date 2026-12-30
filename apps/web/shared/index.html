@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!--
+      What a share link, /?k=<token>, answers with. nginx picks this page over the
+      landing page when the address carries a token (docker/nginx/meadow.conf.template).
+
+      A person never sees it: the script below sends them on to the app. It is here for
+      the chat app the link was pasted into, which reads these tags and runs no script.
+
+      It is the same page for every link and says nothing about the glade, not even its
+      title or whether the link still works. A preview is shown to everyone in the chat
+      and kept by the chat's servers, where a password or a revoked link cannot reach.
+
+      There is no og:url. It could not carry the token, and Facebook and LinkedIn go and
+      read whatever address it names, so naming / would put the landing page's card back.
+    -->
+    <script>
+      if (location.hash.startsWith('#/')) {
+        location.replace('/app' + location.search + location.hash)
+      } else {
+        // The route was cut off the link, and the token alone does not name a glade.
+        location.replace('/')
+      }
+    </script>
+
+    <title>Shared with you on Meadow</title>
+    <meta name="description" content="Open the link to see it on Meadow, a whiteboard with an infinite canvas." />
+    <meta name="robots" content="noindex, nofollow" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Meadow" />
+    <meta property="og:title" content="Shared with you on Meadow" />
+    <meta
+      property="og:description"
+      content="Open the link to see it on Meadow, a whiteboard with an infinite canvas."
+    />
+    <meta property="og:image" content="https://meadow.invalid/brand/og-shared.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Meadow wordmark over a sketched board, with the words Think beyond the horizon..." />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png" />
+  </head>
+  <body>
+    <noscript>Meadow needs JavaScript to open this link.</noscript>
+  </body>
+</html>

@@ -23,6 +23,13 @@ map $http_x_forwarded_proto $meadow_forwarded_proto {
     ''      $scheme;
 }
 
+# A share link is /?k=<token>, and the chat app it is pasted into reads the page at that
+# address for a preview. It gets a page of its own instead of the landing page's advert.
+map $arg_k $meadow_root_page {
+    default /shared/index.html;
+    ''      /index.html;
+}
+
 server {
     listen 80 default_server;
     server_name _;
@@ -273,8 +280,18 @@ server {
         add_header Cache-Control "public" always;
     }
 
+    # The landing page, or the share link page when the address carries a token.
+    location = / {
+        try_files $meadow_root_page =404;
+
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+    }
+
     location / {
-        # The landing page at /, and nothing else. `=404` rather than the SPA fallback
+        # The other static pages, and nothing else. `=404` rather than the SPA fallback
         # this used to have, and that is a deliberate SEO change: falling back to a 200
         # for every unknown path gives a crawler an unbounded supply of URLs that all
         # return the same page, which Google reports as soft 404s and treats as a sign

@@ -11,6 +11,17 @@ away getting there.
 
 ---
 
+## [1.33.0] - [30-Dec-2026]
+
+### Added
+- **A share link pasted into a chat has a preview of its own.** It is titled
+  "Shared with you on Meadow" instead of advertising the site. The card is the
+  same for every link and gives away nothing about the glade, not even its title.
+
+### Known limitations
+- **Only public links get it.** A restricted glade's link looks the same as the home page
+  to a chat app, so it still previews as the home page.
+
 ## [1.32.1] - [28-Dec-2026]
 
 ### Fixed

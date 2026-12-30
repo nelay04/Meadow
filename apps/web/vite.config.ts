@@ -52,7 +52,10 @@ function appEntry(): Plugin {
     // Split rather than parsed: the query has to survive, because a share link arrives
     // as /app?k=<token> and dropping it turns a visitor with a link into one without.
     const [path, query] = url.split(/(?=\?)/, 2)
-    const target = DOCUMENTS[path]
+    // A share link gets its own page, for the preview a chat app makes of it. nginx does
+    // the same with $meadow_root_page.
+    const shared = path === '/' && Boolean(new URLSearchParams(query).get('k'))
+    const target = shared ? '/shared/index.html' : DOCUMENTS[path]
     if (target !== undefined) {
       request.url = `${target}${query ?? ''}`
     }
@@ -310,7 +313,7 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         /*
-         * Seven documents, not one.
+         * Eight documents, not one.
          *
          * `index.html` and the five pages under it are hand-written static pages and the
          * only things at this origin a search engine can read: the app renders into an
@@ -318,6 +321,8 @@ export default defineConfig(({ mode }) => {
          * `app/index.html` is that SPA, moved down a path and marked noindex, and vite
          * emits it to dist/app/index.html so nginx can serve it at /app. The static six
          * share their chrome through sitePartials() above.
+         *
+         * `shared/index.html` is what a share link answers with, for chat previews.
          *
          * Old links to /#/glade/<uuid> still land on the landing page, which forwards
          * the fragment to /app - see the script at the top of index.html.
@@ -329,6 +334,7 @@ export default defineConfig(({ mode }) => {
           faq: fileURLToPath(new URL('./faq/index.html', import.meta.url)),
           source: fileURLToPath(new URL('./source/index.html', import.meta.url)),
           connect: fileURLToPath(new URL('./connect/index.html', import.meta.url)),
+          shared: fileURLToPath(new URL('./shared/index.html', import.meta.url)),
           app: fileURLToPath(new URL('./app/index.html', import.meta.url)),
         },
       },
