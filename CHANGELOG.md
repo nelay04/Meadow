@@ -11,6 +11,14 @@ away getting there.
 
 ---
 
+## [1.33.1] - [30-Dec-2026]
+
+### Fixed
+- **An empty lea opens with the caret on its first line again.** The caret was asked for
+  once, often before the canvas had started, and the refusal was taken as done. It now
+  waits for the canvas, and for the server's copy of the page, so on a slow connection it
+  cannot open a line over writing that is still arriving.
+
 ## [1.33.0] - [30-Dec-2026]
 
 ### Added

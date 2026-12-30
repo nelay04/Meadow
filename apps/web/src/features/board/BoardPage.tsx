@@ -1701,19 +1701,33 @@ export default function BoardPage({ boardId, kindHint, onBack, onSignIn }: Props
     }
   }, [focusVersion, pageIndex, docReady])
 
+  /*
+   * Waits for the engine, which refuses a caret until it has started and usually starts
+   * after the document is here. And for the server's copy rather than this browser's: on
+   * a first visit the local one is empty whatever is written on the page, and a row
+   * opened then would land on top of writing still on its way. Offline there is only the
+   * local copy, so that is the one to go by.
+   */
+  const canvasReady = canvas.ready
+  const contentKnown = docReady && (serverSynced || unreachable)
   useEffect(() => {
-    if (spec.column === null || !docReady || !canWrite || !empty) return
+    if (spec.column === null || !canvasReady || !contentKnown || !canWrite) return
     if (openedInto.current === boardId) return
-    openedInto.current = boardId
+    // Written on already, or a line clicked before this got here. Either way the caret
+    // is the reader's to place from now on.
+    if (!empty) {
+      openedInto.current = boardId
+      return
+    }
 
     // The engine learns about the document through its own observer, which may not
-    // have run yet. One frame is enough, and failing quietly is correct: the page is
-    // still perfectly usable, it just did not focus itself.
+    // have run yet. Latched only once the caret is in, so a frame that was cancelled or
+    // refused leaves the next run to try again.
     const frame = requestAnimationFrame(() => {
-      openIntoWriting(0)
+      if (openIntoWriting(0)) openedInto.current = boardId
     })
     return () => cancelAnimationFrame(frame)
-  }, [boardId, spec.column, docReady, canWrite, empty, openIntoWriting])
+  }, [boardId, spec.column, canvasReady, contentKnown, canWrite, empty, openIntoWriting])
 
   /*
    * Ctrl+S, which has to be answered even though there is nothing to save.

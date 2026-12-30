@@ -291,6 +291,8 @@ function writeGridPreference(visible: boolean): void {
 export type CanvasHandle = {
   containerRef: (element: HTMLDivElement | null) => void
   engine: CanvasEngine | null
+  /** The engine has finished starting. Before this it refuses everything asked of it. */
+  ready: boolean
   tool: ToolId
   setTool(tool: ToolId): void
   selection: string[]
@@ -644,6 +646,7 @@ export function useCanvas(
    * rebuild it every time somebody turned a page.
    */
   const openPageRef = useRef<PageMeta | null>(null)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     if (element === null) return
@@ -723,6 +726,7 @@ export function useCanvas(
       reconcileBindings(current())
       host.invalidate()
       engine.resync()
+      setReady(true)
     })
 
     const unobserveDoc = observeDocument(current(), engine)
@@ -734,6 +738,7 @@ export function useCanvas(
 
     return () => {
       cancelled = true
+      setReady(false)
       window.removeEventListener(THEME_EVENT, onTheme)
       unobserveDoc()
       unobserveHost()
@@ -1225,6 +1230,7 @@ export function useCanvas(
   return {
     containerRef: setElement,
     engine: engineRef.current,
+    ready,
     tool,
     setTool,
     selection,

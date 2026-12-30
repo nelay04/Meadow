@@ -165,7 +165,8 @@ check('the lea opens with a writable role', true)
 // A new lea puts the caret on its first rule by itself; wait for that rather than
 // clicking, so this does not depend on where the paper happens to sit.
 // Generous: on a cold start Vite is still compiling the editor when the page opens.
-await page.waitForSelector('.meadow-overlay .ProseMirror', { timeout: 60000 })
+// Focused, not only there: it takes the keyboard a frame or two after it appears.
+await page.waitForSelector('.meadow-overlay .ProseMirror-focused', { timeout: 60000 })
 check('the lea opens with an editor on its first line', true)
 
 const toggle = page.locator('button.bengali-toggle')

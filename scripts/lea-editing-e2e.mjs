@@ -147,7 +147,8 @@ await page.waitForFunction(
 )
 await page
   // Generous: on a cold start Vite is still compiling the editor when the page opens.
-  .waitForSelector('.meadow-overlay .ProseMirror', { timeout: 60000 })
+  // Focused, not only there: it takes the keyboard a frame or two after it appears.
+  .waitForSelector('.meadow-overlay .ProseMirror-focused', { timeout: 60000 })
   .catch(async (error) => {
     if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT })
     throw error
@@ -528,6 +529,37 @@ await page.waitForFunction(
 await page.waitForSelector('.meadow-overlay [data-object-id]', { timeout: 30000 })
 await expectLines('the new order survives a reload, with the writing on its own page', written)
 check('the reload reopens the page that was open, at its new place', (await openRow()) === 1, String(await openRow()))
+
+/*
+ * A first visit to a lea that has writing on it, over a slow connection. This browser's
+ * own copy is empty until the server's arrives, and an empty lea opens with the caret on
+ * its first line, so the caret must not go in before the writing does.
+ */
+const visitor = await browser.newContext({ viewport: { width: 1280, height: 860 } })
+const late = await visitor.newPage()
+late.on('pageerror', (error) => pageErrors.push(error.message))
+await late.routeWebSocket(/\/ws\//, async (socket) => {
+  await delay(2500)
+  socket.connectToServer()
+})
+await late.goto(`${webBase}/app`, { waitUntil: 'load' })
+await late.fill('input[type="email"]', email)
+await late.fill('input[type="password"]', password)
+await late.click('button[type="submit"]')
+await late.click(`text=${TITLE}`, { timeout: 20000 })
+await late.waitForSelector('.canvas-host canvas', { timeout: 20000 })
+let earlyCaret = false
+for (let i = 0; i < 25; i += 1) {
+  earlyCaret ||= (await late.locator('.meadow-overlay .ProseMirror').count()) > 0
+  await delay(200)
+}
+const pagesSeen = await late.locator('.lea-page').count()
+check(
+  'a first visit to a written lea waits for the writing and opens no caret over it',
+  !earlyCaret && pagesSeen === 3,
+  `caret ${earlyCaret}, ${pagesSeen} pages`,
+)
+await visitor.close()
 
 if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT })
 
