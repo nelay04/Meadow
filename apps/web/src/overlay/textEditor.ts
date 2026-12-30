@@ -44,6 +44,7 @@ import { applyContentStyle } from '../canvas/text/textStyle'
 import { TEXT_MARKS, type TextMark } from '@meadow/document-core'
 import { inputLanguageId, subscribeInputLanguage } from '../text/imeStore'
 import { spellcheckEnabled, subscribeSpellcheck } from '../text/spellcheckStore'
+import { ListNumbering } from './listNumbering'
 import { PhoneticComposing, attachPhoneticIme } from './phoneticIme'
 
 /**
@@ -213,6 +214,7 @@ function extensions(fragment: Y.XmlFragment) {
       heading: { levels: [1, 2, 3] },
     }),
     Collaboration.configure({ fragment }),
+    ListNumbering,
     // Draws nothing unless phonetic input is on and a roman word is under the caret.
     PhoneticComposing,
   ]

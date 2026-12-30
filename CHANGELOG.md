@@ -11,6 +11,19 @@ away getting there.
 
 ---
 
+## [1.33.2] - [30-Dec-2026]
+
+### Fixed
+- **Joining a line onto a list no longer deletes the list.** On a lea, Backspace at the
+  start of a line under a list wiped the whole list, and undo could not bring it back. The
+  line now joins the last item.
+- **A numbered list keeps counting when its middle changes.** Backspace on an emptied
+  middle item takes the item out and the ones below move up by one. A list split by a gap
+  carries on below it instead of starting again at 1, and is one list again when the gap
+  closes. A number somebody chose is left alone.
+- **A joined or copied list keeps the number it starts from.** One that started at 4 went
+  back to 1.
+
 ## [1.33.1] - [30-Dec-2026]
 
 ### Fixed

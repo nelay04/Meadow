@@ -310,30 +310,99 @@ export function updateObjects(
   })
 }
 
+/** The nodes that hold a line of writing directly, rather than holding other blocks. */
+const LINE_NODES: ReadonlySet<string> = new Set(['paragraph', 'heading', 'codeBlock'])
+const LIST_NODES: ReadonlySet<string> = new Set(['orderedList', 'bulletList'])
+
+type RichElement = Extract<RichNode, { children: RichNode[] }>
+
+const isElement = (node: RichNode | undefined): node is RichElement =>
+  node !== undefined && 'children' in node
+
 /**
- * Two runs of nodes as one, with the blocks either side of the seam made into one line.
+ * Take the first line out of a run of blocks, however deep in a list it sits.
+ *
+ * `nested` is what was under that line in the same list item. It has to travel with the
+ * line: an item left without its opening paragraph is not one the editor can build.
+ * Null when the run does not open with a line.
+ */
+function takeFirstLine(
+  nodes: readonly RichNode[],
+): { line: RichNode[]; nested: RichNode[]; rest: RichNode[] } | null {
+  const [first, ...after] = nodes
+  if (!isElement(first)) return null
+  if (LINE_NODES.has(first.name)) return { line: first.children, nested: [], rest: after }
+
+  const inner = takeFirstLine(first.children)
+  if (inner === null) return null
+  if (first.name === 'listItem') {
+    return { line: inner.line, nested: [...inner.nested, ...inner.rest], rest: after }
+  }
+  return {
+    line: inner.line,
+    nested: inner.nested,
+    rest: inner.rest.length > 0 ? [{ ...first, children: inner.rest }, ...after] : after,
+  }
+}
+
+/** Inline content as a code block may hold it: text alone, with no marks and no breaks. */
+function plainInline(nodes: readonly RichNode[]): RichNode[] {
+  const insert = nodes
+    .map((node) => ('text' in node ? node.text.map((run) => run.insert).join('') : '\n'))
+    .join('')
+  return insert === '' ? [] : [{ text: [{ insert }] }]
+}
+
+/** Add a line to the end of the last line of a run, however deep. Null when it has none. */
+function extendLastLine(
+  nodes: readonly RichNode[],
+  line: readonly RichNode[],
+  nested: readonly RichNode[],
+): RichNode[] | null {
+  const last = nodes[nodes.length - 1]
+  if (!isElement(last)) return null
+  const before = nodes.slice(0, -1)
+  if (LINE_NODES.has(last.name)) {
+    const added = last.name === 'codeBlock' ? plainInline(line) : line
+    return [...before, { ...last, children: [...last.children, ...added] }, ...nested]
+  }
+  const children = extendLastLine(last.children, line, nested)
+  return children === null ? null : [...before, { ...last, children }]
+}
+
+/**
+ * Two runs of nodes as one, with the lines either side of the seam made into one line.
  *
  * This is what makes a join a join. Appending the lists would leave the moved writing
  * as a block of its own, which on ruled paper is still its own line, one rule further
  * down - the row would be two rules tall and nothing would have come up to meet
- * anything. Merging the last block with the first is the line closing up.
+ * anything. Merging the last line with the first is the line closing up.
  *
- * Only blocks are merged. A bare run of text on either side is not a line and is
- * appended as it stands.
+ * Lines, not top-level blocks. A row can hold a list, and the last line of a list is
+ * inside its last item. Putting the text straight into the list instead makes a node the
+ * editor's schema refuses, and y-prosemirror answers that by deleting the node from the
+ * document: the whole list went, and undo only brought back a list to be deleted again.
  */
 function joinNodes(kept: readonly RichNode[], moving: readonly RichNode[]): RichNode[] {
   if (kept.length === 0) return [...moving]
   if (moving.length === 0) return [...kept]
 
-  const last = kept[kept.length - 1]
-  const first = moving[0]
-  if (!('children' in last) || !('children' in first)) return [...kept, ...moving]
+  const taken = takeFirstLine(moving)
+  const joined = taken === null ? null : extendLastLine(kept, taken.line, taken.nested)
+  // Side by side is always a shape the editor can open, so it is the safe answer.
+  if (taken === null || joined === null) return [...kept, ...moving]
 
-  return [
-    ...kept.slice(0, -1),
-    { ...last, children: [...last.children, ...first.children] },
-    ...moving.slice(1),
-  ]
+  // What is left of a list that met a list of the same kind carries on in it.
+  const last = joined[joined.length - 1]
+  const [next, ...after] = taken.rest
+  if (isElement(last) && isElement(next) && last.name === next.name && LIST_NODES.has(last.name)) {
+    return [
+      ...joined.slice(0, -1),
+      { ...last, children: [...last.children, ...next.children] },
+      ...after,
+    ]
+  }
+  return [...joined, ...taken.rest]
 }
 
 /**

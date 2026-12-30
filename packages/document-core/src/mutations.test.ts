@@ -49,7 +49,14 @@ import {
   updateObject,
   updateObjects,
 } from './mutations'
-import { fragmentToPlainText, setFragmentPlainText } from './richText'
+import {
+  type RichNode,
+  fragmentToHtml,
+  fragmentToNodes,
+  fragmentToPlainText,
+  setFragmentNodes,
+  setFragmentPlainText,
+} from './richText'
 
 const session = (role: 'owner' | 'viewer' = 'owner') => createDocSession(new Y.Doc(), role)
 
@@ -242,6 +249,59 @@ describe('joinTextInto', () => {
     expect(doc.objects.has(below)).toBe(true)
     expect(textOf(doc, above)).toBe('first')
     expect(textOf(doc, below)).toBe('second')
+  })
+
+  const p = (text: string): RichNode => ({
+    name: 'paragraph',
+    children: text === '' ? [] : [{ text: [{ insert: text }] }],
+  })
+  const ol = (start: string, ...items: string[]): RichNode => ({
+    name: 'orderedList',
+    attributes: { start },
+    children: items.map((text) => ({ name: 'listItem', children: [p(text)] })),
+  })
+  const rich = (doc: ReturnType<typeof session>, ...nodes: RichNode[]): string => {
+    const id = addObject(doc, { type: 'text' })
+    const fragment = ensureObjectFragment(doc, id)
+    if (fragment !== null) setFragmentNodes(fragment, nodes)
+    return id
+  }
+  const htmlOf = (doc: ReturnType<typeof session>, id: string): string => {
+    const fragment = ensureObjectFragment(doc, id)
+    return fragment === null ? '' : fragmentToHtml(fragment)
+  }
+
+  // Text put straight into the list is a node the editor refuses, and refusing it
+  // deletes the list from the document for good.
+  it('joins a line onto the last item of a list, not onto the list', () => {
+    const doc = session()
+    const above = rich(doc, ol('1', 'a', 'b'))
+    joinTextInto(doc, above, row(doc, 'c'))
+    expect(htmlOf(doc, above)).toBe('<ol><li><p>a</p></li><li><p>bc</p></li></ol>')
+  })
+
+  it('joins the first item of a list onto a line, and keeps the rest a list', () => {
+    const doc = session()
+    const above = row(doc, 'x')
+    joinTextInto(doc, above, rich(doc, ol('1', 'a', 'b')))
+    expect(htmlOf(doc, above)).toBe('<p>xa</p><ol><li><p>b</p></li></ol>')
+  })
+
+  it('makes one list of two, keeping the number the first counts from', () => {
+    const doc = session()
+    const above = rich(doc, ol('4', 'a', 'b'))
+    joinTextInto(doc, above, rich(doc, p('c'), ol('1', 'd')))
+    expect(htmlOf(doc, above)).toBe(
+      '<ol start="4"><li><p>a</p></li><li><p>bc</p></li><li><p>d</p></li></ol>',
+    )
+  })
+
+  it('carries a list number through a snapshot: a string outside, a number in the document', () => {
+    const doc = session()
+    const fragment = ensureObjectFragment(doc, rich(doc, ol('4', 'a')))
+    if (fragment === null) throw new Error('no fragment')
+    expect((fragment.get(0) as Y.XmlElement).getAttribute('start')).toBe(4)
+    expect(fragmentToNodes(fragment)).toEqual([ol('4', 'a')])
   })
 
   it('refuses on a read-only session', () => {

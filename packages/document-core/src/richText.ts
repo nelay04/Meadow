@@ -239,7 +239,12 @@ function nodeSnapshot(node: Y.XmlElement | Y.XmlText | Y.XmlHook): RichNode | nu
   }
   if (!(node instanceof Y.XmlElement)) return null
 
-  const attributes = node.getAttributes() as Record<string, string>
+  // Strings, as the type and the glade file format both say. TipTap keeps a list's
+  // `start` and a heading's `level` as numbers; `buildNode` turns them back.
+  const attributes: Record<string, string> = {}
+  for (const [key, value] of Object.entries(node.getAttributes() as Record<string, unknown>)) {
+    if (value !== null && value !== undefined) attributes[key] = String(value)
+  }
   return {
     name: node.nodeName,
     // Omitted when empty rather than written as `{}`, because this goes on the
@@ -263,6 +268,9 @@ export function fragmentToNodes(fragment: Y.XmlFragment): RichNode[] {
   return nodesSnapshot(fragment.toArray())
 }
 
+/** Attributes the editor does arithmetic on or compares as numbers. */
+const NUMERIC_ATTRIBUTES: ReadonlySet<string> = new Set(['start', 'level'])
+
 function buildNode(node: RichNode): Y.XmlElement | Y.XmlText | null {
   if ('text' in node) {
     const text = new Y.XmlText()
@@ -274,13 +282,16 @@ function buildNode(node: RichNode): Y.XmlElement | Y.XmlText | null {
   }
   if (typeof node.name !== 'string' || node.name === '') return null
 
-  const element = new Y.XmlElement(node.name)
+  // Yjs types attributes as strings and stores whatever it is given.
+  const element = new Y.XmlElement<Record<string, string | number>>(node.name)
   for (const [key, value] of Object.entries(node.attributes ?? {})) {
-    if (typeof value === 'string') element.setAttribute(key, value)
+    if (typeof value !== 'string') continue
+    const number = NUMERIC_ATTRIBUTES.has(key) ? Number(value) : Number.NaN
+    element.setAttribute(key, Number.isInteger(number) ? number : value)
   }
   const children = buildNodes(node.children ?? [])
   if (children.length > 0) element.insert(0, children)
-  return element
+  return element as Y.XmlElement
 }
 
 function buildNodes(nodes: readonly RichNode[]): (Y.XmlElement | Y.XmlText)[] {
